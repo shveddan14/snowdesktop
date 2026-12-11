@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Сніг на робочому столі</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<div class="app">
+  <header class="titlebar"><span id="winTitle" data-t="appName"></span></header>
+  <canvas id="garland" class="garland" aria-hidden="true"></canvas>
+  <main class="content">
+    <section class="left">
+      <div class="head">
+        <div>
+          <h1 data-t="appName"></h1>
+          <p class="sub" data-t="subtitle"></p>
+        </div>
+        <div class="lang" role="group" id="langGroup">
+          <button data-lang="uk">УКР</button>
+          <button data-lang="en">ENG</button>
+        </div>
+      </div>
+
+      <button class="hero" role="switch" id="enabled">
+        <span class="hero-l">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F4C35A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1M12 2l-2 2.5M12 2l2 2.5M12 22l-2-2.5M12 22l2-2.5M2 12l2.5-2M2 12l2.5 2M22 12l-2.5-2M22 12l-2.5 2"></path></svg>
+          <span id="enabledLabel"></span>
+        </span>
+        <span class="sw big"><span></span></span>
+      </button>
+
+      <div class="grid">
+        <div class="card">
+          <h2 data-t="snow"></h2>
+          <label class="row"><span data-t="amount"></span><output id="amountV"></output></label>
+          <input type="range" id="amount" min="10" max="150">
+          <label class="row"><span data-t="size"></span><output id="sizeV"></output></label>
+          <input type="range" id="size" min="1" max="5">
+          <label class="row"><span data-t="speed"></span><output id="speedV"></output></label>
+          <input type="range" id="speed" min="1" max="5">
+          <label class="row"><span data-t="wind"></span><output id="windV"></output></label>
+          <input type="range" id="wind" min="-5" max="5">
+        </div>
+        <div class="col">
+          <div class="card">
+            <h2 data-t="look"></h2>
+            <span data-t="shape"></span>
+            <div class="shapes" id="shapes">
+              <button data-shape="star" data-t="star"></button>
+              <button data-shape="dot" data-t="dot"></button>
+              <button data-shape="mix" data-t="mix"></button>
+            </div>
+            <button class="toggle" role="switch" data-key="windows"><span data-t="windows"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="gnomes"><span data-t="gnomes"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="pile"><span data-t="pile"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="garland"><span data-t="garland"></span><span class="sw"><span></span></span></button>
+          </div>
+          <div class="card">
+            <h2 data-t="system"></h2>
+            <button class="toggle" role="switch" data-key="autostart"><span data-t="autostart"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="hideFullscreen"><span data-t="hideFullscreen"></span><span class="sw"><span></span></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right">
+      <h2 data-t="preview"></h2>
+      <canvas id="preview" class="preview"></canvas>
+      <div class="actions">
+        <button id="reset" class="ghost" data-t="reset"></button>
+        <button id="done" class="primary" data-t="done"></button>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="i18n.js"></script>
+<script src="sprites.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

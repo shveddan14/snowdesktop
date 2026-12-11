@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop Snow</title>
+<meta name="claude:search" content="Download page for Desktop Snow, a Mac and Windows app that makes snow fall over the desktop, pile up on windows and the Dock, with pixel-art gnomes shoveling and a twinkling garland. Visitors pick the Mac build for Apple Silicon or Intel and follow the install steps. Night-blue winter poster style with live falling snow, in Ukrainian and English.">
+<meta name="description" content="Desktop Snow: сніг на робочому столі, замети на вікнах і Dock, гноми з лопатами та гірлянда. Для macOS, скоро для Windows.">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful winter night, like the app itself
+   IDEA: a festive shop window: a tiny desktop under a snowfall, garland on top
+   PICTURE: live canvas desktop where snow piles on windows and the Dock and gnomes shovel it
+   COLOUR and TYPE: night navy #0B1530, gold #F4C35A, garland red/green/blue; Comfortaa titles, Nunito text
+   LAYOUT: garland, header, hero text over a wide live scene, downloads, features, install steps, FAQ, snowy footer */
+:root{color-scheme:dark;--bg:#0B1530;--bg2:#111E42;--card:#16254F;--line:#243663;--ink:#EEF2FB;--mute:#A9B5D6;--gold:#F4C35A;--red:#E5534B;--green:#3FA472;--blue:#4C8DF6;--snow:#F6F9FF}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Comfortaa,Nunito,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,58px);font-weight:700}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+h3{font-size:20px;font-weight:700}
+p{margin:0}
+a{color:var(--gold)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+.band{padding:clamp(48px,7vw,96px) 0}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#garland{display:block;width:100%;height:64px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:6px 0 0}
+.brand{display:flex;align-items:center;gap:12px;font:700 21px Comfortaa,sans-serif;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand img{width:44px;height:44px;border-radius:11px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600}
+nav a:hover{color:var(--ink);background:var(--card)}
+.lang{display:flex;background:var(--card);border-radius:12px;padding:4px;border:1px solid var(--line)}
+.lang button{all:unset;cursor:pointer;padding:8px 13px;border-radius:9px;font-weight:800;font-size:14px;color:var(--mute)}
+.lang button[aria-pressed=true]{background:var(--gold);color:#1B1606}
+.lang button:focus-visible,.btn:focus-visible,.copy:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hero{padding:clamp(28px,5vw,56px) 0 0;text-align:center}
+.hero p.lead{color:var(--mute);font-size:clamp(17px,1.6vw,19px);max-width:640px;margin:18px auto 0}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:10px 22px;border-radius:16px;text-decoration:none;font-weight:800;font-size:17px;border:1px solid var(--line);color:var(--ink);background:var(--card);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn small{display:block;font-weight:600;font-size:13px;color:var(--mute);line-height:1.2}
+.btn.gold{background:var(--gold);color:#1B1606;border-color:var(--gold);box-shadow:0 10px 30px -10px rgba(244,195,90,.7)}
+.btn.gold small{color:#5B4510}
+.btn svg{flex:none}
+.meta{margin-top:14px;font-size:14px;color:var(--mute)}
+.stage{position:relative;margin:clamp(32px,5vw,52px) auto 0;max-width:1080px;aspect-ratio:16/9;border-radius:22px 22px 0 0;overflow:hidden;border:1px solid var(--line);border-bottom:0;box-shadow:0 40px 80px -40px #000}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.ground{height:26px;background:var(--snow);border-radius:0 0 22px 22px;max-width:1080px;margin:0 auto;box-shadow:inset 0 -6px 0 #D6E2F5}
+.kicker{color:var(--gold);font-weight:800;font-size:15px;margin-bottom:10px}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.card .os{display:flex;align-items:center;gap:12px}
+.card .os span{font-size:14px;color:var(--mute)}
+.card p{color:var(--mute);font-size:16px}
+.card .btn{margin-top:auto;justify-content:center}
+.card.soon{opacity:.75}
+.card.soon .btn{pointer-events:none;background:transparent;border-style:dashed}
+.chip{margin-top:20px;color:var(--mute);font-size:15px}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 30px;margin-top:40px}
+.feat div{display:grid;grid-template-columns:52px 1fr;gap:4px 16px}
+.feat .ic{grid-row:span 2;width:52px;height:52px;border-radius:14px;background:var(--bg2);display:grid;place-items:center;border:1px solid var(--line)}
+.feat p{color:var(--mute);font-size:16px}
+.shot{margin-top:52px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#1A2550}
+.shot .bar{display:flex;gap:8px;padding:12px 14px;background:#202D5C}
+.shot .bar i{width:12px;height:12px;border-radius:50%;background:#E5534B}.shot .bar i+i{background:#F4C35A}.shot .bar i+i+i{background:#3FA472}
+.shot img{display:block;width:100%;height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:10px;text-align:center}
+.alt{background:var(--bg2)}
+.steps{list-style:none;padding:0;margin:36px 0 0;display:grid;gap:16px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:48px 1fr;gap:6px 18px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.steps li::before{content:counter(s);grid-row:span 3;width:48px;height:48px;border-radius:50%;background:var(--gold);color:#1B1606;font:700 22px Comfortaa,sans-serif;display:grid;place-items:center}
+.steps p{color:var(--mute)}
+.code{position:relative;background:#070E22;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.code pre{margin:0;padding:16px 110px 16px 16px;overflow-x:auto;font:14px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#D7E3FF}
+.copy{position:absolute;top:8px;right:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,sans-serif;cursor:pointer}
+.copy.ok{background:var(--green);border-color:var(--green)}
+.note{margin-top:20px;padding:16px 18px;border-radius:14px;background:rgba(244,195,90,.1);border:1px solid rgba(244,195,90,.35);color:var(--ink);font-size:16px}
+.faq{margin-top:30px;display:grid;gap:12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 20px}
+summary{cursor:pointer;font-weight:800;padding:18px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";color:var(--gold);font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--mute);padding-bottom:18px}
+footer{position:relative;margin-top:40px;padding:56px 0 36px;background:var(--snow);color:#3A4B78;text-align:center;font-size:15px}
+footer::before{content:"";position:absolute;left:0;right:0;top:-22px;height:24px;background:radial-gradient(28px 22px at 28px 24px,var(--snow) 98%,transparent) 0 0/56px 24px repeat-x}
+footer a{color:#1F3A8A}
+#fgnome{position:absolute;top:-30px;left:0;width:32px;height:32px;image-rendering:pixelated}
+@media(max-width:860px){.dl,.feat{grid-template-columns:minmax(0,1fr)}.feat{gap:26px}}
+@media(max-width:600px){nav{display:none}.stage{aspect-ratio:4/5}.btn{width:100%;justify-content:center}.steps li{grid-template-columns:1fr}.steps li::before{grid-row:auto}.code pre{padding-right:16px;padding-top:56px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="garland" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#top"><img src="icon.png" alt="" width="44" height="44"><span data-t="name">Desktop Snow</span></a>
+    <nav>
+      <a href="#download" data-t="nDl">Завантажити</a>
+      <a href="#features" data-t="nFeat">Можливості</a>
+      <a href="#install" data-t="nInst">Встановлення</a>
+      <a href="#faq" data-t="nFaq">Питання</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="uk" aria-pressed="true">UA</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <h1 data-t="h1">Зима просто на вашому робочому столі</h1>
+    <p class="lead" data-t="lead">Сніжинки падають поверх усіх програм, лягають заметами на вікна й Dock, а маленькі гноми з лопатами розчищають сніг. Угорі світиться гірлянда.</p>
+    <div class="cta">
+      <a class="btn gold" href="https://github.com/shveddan14/snowdesktop/releases/download/v1.0.4/DesktopSnow-mac-AppleSilicon.zip" download>
+        <svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path fill="currentColor" d="M18.2 13.8c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.7 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM15.2 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg>
+        <span><span data-t="bMac">Завантажити для Mac</span><small data-t="bMacS">Apple Silicon (M1–M4) · 115 МБ</small></span>
+      </a>
+      <a class="btn" href="#download"><span><span data-t="bOther">Інші версії</span><small data-t="bOtherS">Mac з Intel · Windows скоро</small></span></a>
+    </div>
+    <p class="meta" data-t="meta">Версія 1.0.4 · інтерфейс українською та англійською</p>
+    <div class="stage"><canvas id="scene" role="img" aria-label="Сніг падає на вікна й Dock, гноми розчищають замети"></canvas></div>
+    <div class="ground"></div>
+  </section>
+</div>
+
+<section class="band" id="download">
+  <div class="wrap">
+    <p class="kicker" data-t="kDl">Завантаження</p>
+    <h2 data-t="hDl">Оберіть свій комп'ютер</h2>
+    <div class="dl">
+      <div class="card">
+        <div class="os"><svg width="28" height="32" viewBox="0 0 22 26" aria-hidden="true"><path fill="#F4C35A" d="M18.2 13.8c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.7 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM15.2 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg><div><h3>Mac · Apple Silicon</h3><span>M1, M2, M3, M4</span></div></div>
+        <p data-t="dAS">Для більшості Mac, випущених після 2020 року.</p>
+        <a class="btn gold" href="https://github.com/shveddan14/snowdesktop/releases/download/v1.0.4/DesktopSnow-mac-AppleSilicon.zip" download><span data-t="dlZip">Завантажити .zip</span>&nbsp;<small>115 МБ</small></a>
+      </div>
+      <div class="card">
+        <div class="os"><svg width="28" height="32" viewBox="0 0 22 26" aria-hidden="true"><path fill="#A9B5D6" d="M18.2 13.8c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.7 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM15.2 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg><div><h3>Mac · Intel</h3><span data-t="intelS">Процесор Intel Core</span></div></div>
+        <p data-t="dIn">Для старіших Mac з процесором Intel.</p>
+        <a class="btn" href="https://github.com/shveddan14/snowdesktop/releases/download/v1.0.4/DesktopSnow-mac-Intel.zip" download><span data-t="dlZip">Завантажити .zip</span>&nbsp;<small>120 МБ</small></a>
+      </div>
+      <div class="card soon">
+        <div class="os"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4C8DF6" d="M1 3.5 10 2.3v8.9H1zM11 2.1 23 .5v10.7H11zM1 12.2h9v9L1 20zM11 12.2h12v10.9l-12-1.6z"/></svg><div><h3>Windows</h3><span>Windows 10, 11</span></div></div>
+        <p data-t="dWin">Версія для Windows уже в роботі. Зазирніть трохи згодом.</p>
+        <span class="btn" aria-disabled="true" data-t="soon">Незабаром</span>
+      </div>
+    </div>
+    <p class="chip" data-t="chip">Не знаєте, який у вас Mac? Відкрийте меню Apple  → «Про цей Mac». Якщо в рядку «Чип» написано Apple M1, M2, M3 чи M4, беріть Apple Silicon. Якщо «Процесор Intel», беріть Intel.</p>
+  </div>
+</section>
+
+<section class="band alt" id="features">
+  <div class="wrap">
+    <p class="kicker" data-t="kFeat">Що вміє програма</p>
+    <h2 data-t="hFeat">Маленьке зимове диво поверх ваших програм</h2>
+    <div class="feat" id="featList"></div>
+    <figure class="shot" style="margin-inline:0">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <img src="screenshot.png" alt="" width="1439" height="899" loading="lazy" id="shotImg">
+    </figure>
+    <p class="cap" data-t="cap">Справжній знімок екрана: замети на вікнах, гноми, гірлянда й сніг на Dock.</p>
+  </div>
+</section>
+
+<section class="band" id="install">
+  <div class="wrap">
+    <p class="kicker" data-t="kInst">Встановлення на Mac</p>
+    <h2 data-t="hInst">Чотири кроки, і можна милуватися снігом</h2>
+    <ol class="steps">
+      <li><h3 data-t="s1">Завантажте архів</h3><p data-t="s1p">Оберіть версію для свого Mac вище й відкрийте завантажений .zip. Поруч з'явиться Desktop Snow.app.</p></li>
+      <li><h3 data-t="s2">Перетягніть у «Програми»</h3><p data-t="s2p">Перетягніть Desktop Snow.app у папку «Програми» (Applications) у Finder.</p></li>
+      <li><h3 data-t="s3">Один раз виконайте дві команди в «Терміналі»</h3><p data-t="s3p">Програма ще не підписана сертифікатом Apple, тому macOS не дасть її відкрити, доки ви не знімете позначку карантину. Відкрийте «Термінал» (Cmd + пробіл, введіть «Термінал») і вставте:</p>
+        <div class="code"><pre id="cmd">xattr -cr "/Applications/Desktop Snow.app"
+codesign --force --deep -s - "/Applications/Desktop Snow.app"</pre><button class="copy" type="button" data-copy="cmd" data-t="copy">Копіювати</button></div>
+      </li>
+      <li><h3 data-t="s4">Запускайте</h3><p data-t="s4p">Відкрийте Desktop Snow із «Програм». З'явиться вікно налаштувань, а в рядку меню вгорі з'явиться сніжинка: через неї можна струсити сніг з вікон, поставити паузу, відкрити налаштування або вийти.</p></li>
+    </ol>
+    <p class="note" data-t="note">Програма не просить жодних додаткових дозволів: щоб знати, де лежать вікна, їй вистачає загальнодоступних даних про їхнє розташування.</p>
+  </div>
+</section>
+
+<section class="band alt" id="faq">
+  <div class="wrap">
+    <p class="kicker" data-t="kFaq">Питання</p>
+    <h2 data-t="hFaq">Часті запитання</h2>
+    <div class="faq" id="faqList"></div>
+  </div>
+</section>
+
+<footer>
+  <canvas id="fgnome" width="32" height="32" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p><strong>Desktop Snow 1.0.4</strong> · <span data-t="foot">Зроблено з теплом для холодних вечорів.</span></p>
+    <p style="margin-top:6px"><a href="https://github.com/shveddan14/snowdesktop" data-t="src">Код програми на GitHub</a></p>
+    <p style="margin-top:6px;font-size:13px" data-t="fonts">Шрифти Comfortaa та Nunito за ліцензією SIL Open Font License.</p>
+  </div>
+</footer>
+
+<script>
+{
+const T = {
+ uk:{name:'Desktop Snow',nDl:'Завантажити',nFeat:'Можливості',nInst:'Встановлення',nFaq:'Питання',
+  h1:'Зима просто на вашому робочому столі',
+  lead:'Сніжинки падають поверх усіх програм, лягають заметами на вікна й Dock, а маленькі гноми з лопатами розчищають сніг. Угорі світиться гірлянда.',
+  bMac:'Завантажити для Mac',bMacS:'Apple Silicon (M1–M4) · 115 МБ',bOther:'Інші версії',bOtherS:'Mac з Intel · Windows скоро',
+  meta:'Версія 1.0.4 · інтерфейс українською та англійською',
+  kDl:'Завантаження',hDl:"Оберіть свій комп'ютер",dAS:'Для більшості Mac, випущених після 2020 року.',dlZip:'Завантажити .zip',
+  intelS:'Процесор Intel Core',dIn:'Для старіших Mac з процесором Intel.',dWin:'Версія для Windows уже в роботі. Зазирніть трохи згодом.',soon:'Незабаром',
+  chip:'Не знаєте, який у вас Mac? Відкрийте меню Apple → «Про цей Mac». Якщо в рядку «Чип» написано Apple M1, M2, M3 чи M4, беріть Apple Silicon. Якщо «Процесор» Intel, беріть Intel.',
+  kFeat:'Що вміє програма',hFeat:'Маленьке зимове диво поверх ваших програм',
+  cap:'Справжній знімок екрана: замети на вікнах, гноми, гірлянда й сніг унизу екрана.',
+  kInst:'Встановлення на Mac',hInst:'Чотири кроки, і можна милуватися снігом',
+  s1:'Завантажте архів',s1p:"Оберіть версію для свого Mac вище й відкрийте завантажений .zip. Поруч з'явиться Desktop Snow.app.",
+  s2:'Перетягніть у «Програми»',s2p:'Перетягніть Desktop Snow.app у папку «Програми» (Applications) у Finder.',
+  s3:'Один раз виконайте дві команди в «Терміналі»',s3p:'Програма ще не підписана сертифікатом Apple, тому macOS не дасть її відкрити, доки ви не знімете позначку карантину. Відкрийте «Термінал» (Cmd + пробіл, введіть «Термінал») і вставте:',
+  s4:'Запускайте',s4p:"Відкрийте Desktop Snow із «Програм». З'явиться вікно налаштувань, а в рядку меню вгорі з'явиться сніжинка: через неї можна струсити сніг з вікон, поставити паузу, відкрити налаштування або вийти.",
+  copy:'Копіювати',copied:'Скопійовано',copyFail:'Виділіть і скопіюйте вручну',
+  note:'Програма не просить жодних додаткових дозволів: щоб знати, де лежать вікна, їй вистачає загальнодоступних даних про їхнє розташування.',
+  kFaq:'Питання',hFaq:'Часті запитання',foot:'Зроблено з теплом для холодних вечорів.',src:'Код програми на GitHub',fonts:'Шрифти Comfortaa та Nunito за ліцензією SIL Open Font License.',
+  scene:'Сніг падає на вікна й Dock, гноми розчищають замети',
+  feat:[
+   ['win','Замети на вікнах','Сніг лягає на верх кожного відкритого вікна й їде разом з ним. Смикніть вікно, і сніг злетить.'],
+   ['gnome','Гноми з лопатами','Піксельні гноми гуляють заметами й розчищають сніг. Струсніть вікно, і гном полетить донизу.'],
+   ['dock','Сніг на Dock','Унизу екрана росте свій замет: на Dock у Mac, а скоро й на панелі задач Windows.'],
+   ['bulb','Гірлянда','Різнокольорові вогники блимають угорі екрана й лишаються навіть поверх програм на весь екран.'],
+   ['click','Не заважає','Кліки проходять крізь сніг, а в програмах на весь екран сніг ховається сам.'],
+   ['gear','Налаштування на смак','Кількість, розмір і швидкість сніжинок, вітер, форма, гноми, гірлянда, автозапуск. Українською чи англійською.']],
+  faq:[
+   ['Навіщо команди в «Терміналі»?','Desktop Snow поки що не підписаний платним сертифікатом розробника Apple, тому macOS ставить на нього позначку карантину й не відкриває. Перша команда знімає цю позначку, друга підписує програму локально на вашому Mac. Робити це треба лише один раз після встановлення.'],
+   ['Як вимкнути сніг або вийти?','Натисніть сніжинку в рядку меню вгорі екрана. Там можна вимкнути снігопад, поставити паузу на годину, струсити сніг з вікон, відкрити налаштування або вийти з програми.'],
+   ['Чи сповільнить це мій Mac?','Сніг малюється в одному прозорому шарі поверх екрана. Якщо хочеться ще легше, зменште кількість сніжинок у налаштуваннях.'],
+   ['Що з програмами на весь екран?','Коли програма займає весь екран, сніг, замети й гноми ховаються, щоб не заважати. Гірлянда лишається. Це можна змінити в налаштуваннях.'],
+   ['Коли буде версія для Windows?','Вона вже в роботі: замети на вікнах і на панелі задач теж будуть. Щойно вона буде готова, кнопка з’явиться на цій сторінці.']]},
+ en:{name:'Desktop Snow',nDl:'Download',nFeat:'Features',nInst:'Install',nFaq:'FAQ',
+  h1:'Winter, right on your desktop',
+  lead:'Snowflakes fall over every app, pile up on your windows and the Dock, and tiny gnomes with shovels clear the drifts. A garland twinkles along the top.',
+  bMac:'Download for Mac',bMacS:'Apple Silicon (M1–M4) · 115 MB',bOther:'Other versions',bOtherS:'Intel Mac · Windows soon',
+  meta:'Version 1.0.4 · English and Ukrainian interface',
+  kDl:'Download',hDl:'Pick your computer',dAS:'For most Macs made after 2020.',dlZip:'Download .zip',
+  intelS:'Intel Core processor',dIn:'For older Macs with an Intel processor.',dWin:'The Windows version is on its way. Check back soon.',soon:'Coming soon',
+  chip:'Not sure which Mac you have? Open the Apple menu → About This Mac. If the Chip line says Apple M1, M2, M3 or M4, take Apple Silicon. If it says Processor … Intel, take Intel.',
+  kFeat:'What it does',hFeat:'A little winter magic on top of your apps',
+  cap:'A real screenshot: drifts on windows, gnomes, the garland and snow along the bottom.',
+  kInst:'Installing on Mac',hInst:'Four steps to your own snowfall',
+  s1:'Download the archive',s1p:'Pick the version for your Mac above and open the downloaded .zip. Desktop Snow.app appears next to it.',
+  s2:'Drag it to Applications',s2p:'Drag Desktop Snow.app into the Applications folder in Finder.',
+  s3:'Run two Terminal commands, once',s3p:'The app is not signed with an Apple certificate yet, so macOS won’t open it until you clear its quarantine flag. Open Terminal (Cmd + Space, type “Terminal”) and paste:',
+  s4:'Launch it',s4p:'Open Desktop Snow from Applications. The settings window appears, and a snowflake shows up in the menu bar: use it to shake snow off windows, pause, open settings or quit.',
+  copy:'Copy',copied:'Copied',copyFail:'Select and copy by hand',
+  note:'The app asks for no extra permissions: to know where windows are, the public window-position data is enough.',
+  kFaq:'FAQ',hFaq:'Common questions',foot:'Made with warmth for cold evenings.',src:'Source code on GitHub',fonts:'Comfortaa and Nunito fonts under the SIL Open Font License.',
+  scene:'Snow falling onto windows and the Dock while gnomes clear the drifts',
+  feat:[
+   ['win','Drifts on windows','Snow settles on top of every open window and rides along with it. Jerk a window and the snow flies off.'],
+   ['gnome','Gnomes with shovels','Pixel gnomes stroll along the drifts and shovel snow. Shake their window and down they tumble.'],
+   ['dock','Snow on the Dock','A drift grows along the bottom of the screen: on the Mac Dock, and soon on the Windows taskbar.'],
+   ['bulb','Garland','Colourful lights twinkle along the top of the screen and stay even over full-screen apps.'],
+   ['click','Stays out of the way','Clicks pass straight through the snow, and it hides by itself in full-screen apps.'],
+   ['gear','Make it yours','Flake amount, size and speed, wind, shape, gnomes, garland, start at login. In English or Ukrainian.']],
+  faq:[
+   ['Why the Terminal commands?','Desktop Snow isn’t signed with a paid Apple developer certificate yet, so macOS quarantines it and refuses to open it. The first command clears that flag, the second signs the app locally on your Mac. You only do this once after installing.'],
+   ['How do I turn the snow off or quit?','Click the snowflake in the menu bar at the top of the screen. From there you can switch the snowfall off, pause it for an hour, shake snow off windows, open settings or quit.'],
+   ['Will it slow my Mac down?','The snow is drawn in a single transparent layer over the screen. For an even lighter touch, lower the flake amount in settings.'],
+   ['What about full-screen apps?','When an app fills the whole screen, the snow, drifts and gnomes hide so they don’t get in the way. The garland stays. You can change this in settings.'],
+   ['When is the Windows version coming?','It’s in the works, with drifts on windows and on the taskbar too. As soon as it’s ready, the button will appear on this page.']]}
+};
+const ICON={
+ win:'<svg width="28" height="28" viewBox="0 0 28 28"><rect x="3" y="9" width="22" height="15" rx="3" fill="#24335F" stroke="#4C8DF6" stroke-width="1.5"/><path d="M3 10c2-4 5-3 7-4s4 1 6 0 5-2 9 3z" fill="#F6F9FF"/></svg>',
+ gnome:'<canvas class="gi" width="32" height="32" style="width:32px;height:32px;image-rendering:pixelated"></canvas>',
+ dock:'<svg width="28" height="28" viewBox="0 0 28 28"><rect x="2" y="15" width="24" height="9" rx="3" fill="#24335F"/><rect x="5" y="17" width="5" height="5" rx="1.5" fill="#E5534B"/><rect x="11.5" y="17" width="5" height="5" rx="1.5" fill="#3FA472"/><rect x="18" y="17" width="5" height="5" rx="1.5" fill="#4C8DF6"/><path d="M2 16c3-5 6-3 9-4s6 2 9 0 6 1 6 4z" fill="#F6F9FF"/></svg>',
+ bulb:'<svg width="28" height="28" viewBox="0 0 28 28"><path d="M1 6q13 8 26 0" fill="none" stroke="#3A4A78" stroke-width="1.5"/><ellipse cx="7" cy="14" rx="3" ry="4.5" fill="#E5534B"/><ellipse cx="14" cy="16" rx="3" ry="4.5" fill="#F4C35A"/><ellipse cx="21" cy="14" rx="3" ry="4.5" fill="#4C8DF6"/></svg>',
+ click:'<svg width="28" height="28" viewBox="0 0 28 28"><path d="M9 5l12 11-5.5.8 3.3 6.2-2.6 1.4-3.3-6.3L9 21z" fill="#F6F9FF"/><circle cx="21" cy="7" r="1.6" fill="#A9B5D6"/><circle cx="5" cy="24" r="1.2" fill="#A9B5D6"/></svg>',
+ gear:'<svg width="28" height="28" viewBox="0 0 28 28"><path d="M4 8h20M4 14h20M4 20h20" stroke="#3A4A78" stroke-width="3" stroke-linecap="round"/><circle cx="10" cy="8" r="3" fill="#F4C35A"/><circle cx="18" cy="14" r="3" fill="#3FA472"/><circle cx="12" cy="20" r="3" fill="#4C8DF6"/></svg>'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- gnome sprites (the app's own 16x16 pixel art) ----
+const WA=['.....H..........','....HH..........','....HHH.......T.','...HHHH.......T.','...HHHHH......T.','..WHHHHHW.....T.','..SSESSES.....T.','..SSSNNSS.....T.','..WWWWWWW.....T.','.CWWWWWWWC...CT.','.CCWWWWWCCCCCCT.','.CCBBbBBCC...MMM','..CCCCCCC....MMM','..PPP.PPP.....M.','..PPP.PPP.......','.KKKK.KKKK......'];
+const WB=WA.slice(0,13).concat(['...PPPPP......M.','...PP.PP........','..KKKKKKK.......']);
+const DG=WA.slice(0,10).concat(['.CCWWWWWCCCC....','.CCBBbBBCC..T...','..CCCCCCC....T..','..PPP.PPP....MMM','..PPP.PPP....MMM','.KKKK.KKKK......']);
+const BASE={W:'#F4F4F4',S:'#F2C29B',N:'#E08A6A',E:'#1A1A1A',B:'#2A1A10',b:'#F4C35A',P:'#5A3A22',K:'#2A2A2A',T:'#8B5A2B',M:'#B8C2CC'};
+const VAR=[{H:'#3B6FD8',C:'#C8413B'},{H:'#3FA472',C:'#6A4BB8'},{H:'#C8413B',C:'#2F7FC1'},{H:'#E39B2D',C:'#3FA472'}];
+function sprite(map,col,sc,flip){const c=document.createElement('canvas');c.width=c.height=16*sc;const g=c.getContext('2d');
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){const k=map[y][x];if(k==='.')continue;g.fillStyle=col[k];g.fillRect((flip?15-x:x)*sc,y*sc,sc,sc)}return c}
+const SPR=VAR.map(v=>{const c=Object.assign({},BASE,v);const o={};for(const f of[0,1])o[f]={a:sprite(WA,c,2,f),b:sprite(WB,c,2,f),d:sprite(DG,c,2,f)};return o});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- language ----
+let lang='uk';
+try{lang=localStorage.getItem('ds-lang')||(/^(uk|ru)/i.test(navigator.language||'')?'uk':(navigator.language?'en':'uk'))}catch(e){}
+function apply(l){
+ lang=T[l]?l:'uk';const t=T[lang];document.documentElement.lang=lang;
+ document.querySelectorAll('[data-t]').forEach(el=>{const v=t[el.dataset.t];if(typeof v==='string')el.textContent=v});
+ document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+ document.getElementById('scene').setAttribute('aria-label',t.scene);
+ document.getElementById('featList').innerHTML=t.feat.map(f=>`<div><span class="ic" aria-hidden="true">${ICON[f[0]]}</span><h3>${esc(f[1])}</h3><p>${esc(f[2])}</p></div>`).join('');
+ document.getElementById('faqList').innerHTML=t.faq.map(f=>`<details><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('');
+ const gi=document.querySelector('.gi');if(gi)gi.getContext('2d').drawImage(SPR[1][0].a,0,0);
+ try{localStorage.setItem('ds-lang',lang)}catch(e){}
+}
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.lang)));
+apply(lang);
+
+// ---- copy ----
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+ const txt=document.getElementById(b.dataset.copy).textContent;
+ try{await navigator.clipboard.writeText(txt);b.textContent=T[lang].copied;b.classList.add('ok')}
+ catch(e){b.textContent=T[lang].copyFail;const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.copy));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+ setTimeout(()=>{b.textContent=T[lang].copy;b.classList.remove('ok')},2200)}));
+
+// ---- helpers ----
+function fit(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.imageSmoothingEnabled=false;return{g,W:r.width,H:r.height}}
+const BULB=['#E5534B','#3FA472','#4C8DF6','#F4C35A'];
+
+// ---- garland strip ----
+const gc=document.getElementById('garland');let G=fit(gc);
+function drawGarland(t){const{g,W,H}=G;g.clearRect(0,0,W,H);const span=150,n=Math.ceil(W/span)+1;
+ g.strokeStyle='#2A3B6B';g.lineWidth=2;g.beginPath();for(let i=0;i<n;i++){const x=i*span;g.moveTo(x,6);g.quadraticCurveTo(x+span/2,40,x+span,6)}g.stroke();
+ let k=0;for(let i=0;i<n;i++)for(let j=1;j<=5;j++){const u=j/6,x=i*span+u*span,y=6+2*u*(1-u)*34+4;const on=reduce?1:.55+.45*Math.sin(t*2.2+k*1.7);const c=BULB[k%4];
+  g.globalAlpha=on*.45;g.fillStyle=c;g.beginPath();g.arc(x,y+10,13,0,7);g.fill();g.globalAlpha=.4+on*.6;g.beginPath();g.ellipse(x,y+10,5,8,0,0,7);g.fill();
+  g.globalAlpha=1;g.fillStyle='#3A4A78';g.fillRect(x-3,y,6,4);k++}}
+
+// ---- page snow ----
+const sky=document.getElementById('sky');let S=fit(sky);
+const flakes=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:.8+Math.random()*2.2,v:.25+Math.random()*.6,p:Math.random()*6}));
+function drawSky(t,dt){const{g,W,H}=S;g.clearRect(0,0,W,H);g.fillStyle='#fff';
+ for(const f of flakes){f.y+=f.v*dt*60/H;f.x+=Math.sin(t*.7+f.p)*.0003;if(f.y>1.02){f.y=-.02;f.x=Math.random()}g.globalAlpha=.35+f.r*.15;g.beginPath();g.arc(f.x*W,f.y*H,f.r,0,7);g.fill()}g.globalAlpha=1}
+
+// ---- hero scene: a tiny desktop under a snowfall ----
+const sc=document.getElementById('scene');let C=fit(sc),surf=[],sflakes=[],gn=[],chunks=[];
+function layout(){const{W,H}=C,m=W<600;
+ const w1={x:W*(m?.06:.08),y:H*(m?.2:.2),w:W*(m?.88:.52),h:H*(m?.34:.5),title:'Finder'};
+ const w2={x:W*(m?.14:.54),y:H*(m?.5:.36),w:W*(m?.72:.36),h:H*(m?.26:.4),title:'Desktop Snow',app:1};
+ const dw=Math.min(W*.66,520),dock={x:(W-dw)/2,y:H-54,w:dw,h:44};
+ const mk=(o,kind)=>({o,kind,x0:o.x+6,x1:o.x+o.w-6,y:o.y,h:new Float32Array(Math.ceil((o.w-12)/2))});
+ surf=[mk(w1,'win'),mk(w2,'win'),mk(dock,'dock')];
+ gn=[{s:0,u:.3,d:1,sp:16,v:0,dig:0},{s:0,u:.75,d:-1,sp:13,v:1,dig:0},{s:2,u:.5,d:1,sp:18,v:2,dig:0},{s:1,u:.4,d:-1,sp:12,v:3,dig:0}];
+ sflakes=Array.from({length:m?90:150},()=>nf(Math.random()*H));
+ for(const s of surf)for(let i=0;i<s.h.length;i++)s.h[i]=reduce?7+3*Math.sin(i*.3):3+2.5*Math.sin(i*.21)+1.5*Math.sin(i*.07);}
+function nf(y){return{x:Math.random()*C.W,y:y??-10,r:1+Math.random()*2.4,v:30+Math.random()*40,p:Math.random()*6,star:Math.random()<.25}}
+function hAt(s,x){const i=Math.floor((x-s.x0)/2);return i>=0&&i<s.h.length?s.h[i]:0}
+function addSnow(s,x,a){const i=Math.floor((x-s.x0)/2);for(let k=-3;k<=3;k++){const j=i+k;if(j>=0&&j<s.h.length)s.h[j]=Math.min(18,s.h[j]+a*(1-Math.abs(k)/4))}}
+function rr(g,x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)}
+function drawWin(g,o){g.fillStyle='rgba(0,0,0,.35)';rr(g,o.x+6,o.y+10,o.w,o.h,12);g.fill();
+ g.fillStyle=o.app?'#16254F':'#1F2C56';rr(g,o.x,o.y,o.w,o.h,12);g.fill();g.fillStyle=o.app?'#1C2D5E':'#283A6E';rr(g,o.x,o.y,o.w,28,12);g.fill();g.fillRect(o.x,o.y+16,o.w,12);
+ ['#E5534B','#F4C35A','#3FA472'].forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.arc(o.x+16+i*16,o.y+14,5,0,7);g.fill()});
+ g.fillStyle='#A9B5D6';g.font='600 12px Nunito,sans-serif';g.textAlign='center';g.fillText(o.title,o.x+o.w/2,o.y+18);g.textAlign='left';
+ if(o.app){g.fillStyle='#EEF2FB';g.font='700 15px Comfortaa,sans-serif';g.fillText(lang==='uk'?'Сніг падає':'Snow is falling',o.x+18,o.y+56);
+  const rows=Math.max(1,Math.min(4,Math.floor((o.h-74)/30)));const lab=lang==='uk'?['Гноми з лопатами','Гірлянда','Сніг на вікнах','Сніг на Dock']:['Gnomes with shovels','Garland','Snow on windows','Snow on the Dock'];
+  for(let i=0;i<rows;i++){const y=o.y+78+i*30;g.fillStyle='#A9B5D6';g.font='13px Nunito,sans-serif';g.fillText(lab[i],o.x+18,y+5);g.fillStyle='#F4C35A';rr(g,o.x+o.w-56,y-8,36,18,9);g.fill();g.fillStyle='#1B1606';g.beginPath();g.arc(o.x+o.w-29,y+1,6.5,0,7);g.fill()}}
+ else{const cols=Math.max(2,Math.floor((o.w-30)/90));for(let r=0;r<2;r++)for(let c=0;c<cols;c++){const x=o.x+24+c*90,y=o.y+50+r*80;if(y+60>o.y+o.h)continue;g.fillStyle=['#4C8DF6','#3FA472','#F4C35A','#E5534B'][(r*cols+c)%4];g.globalAlpha=.85;rr(g,x,y,46,36,6);g.fill();g.globalAlpha=1;g.fillStyle='#3A4A78';g.fillRect(x-2,y+44,50,6)}}}
+function drawPile(g,s){if(!s.h.length)return;g.fillStyle='#F6F9FF';g.beginPath();g.moveTo(s.x0-4,s.y);
+ for(let i=0;i<s.h.length;i++)g.lineTo(s.x0+i*2,s.y-s.h[i]);g.lineTo(s.x1+4,s.y);g.closePath();g.fill();
+ g.fillStyle='#D3DEF2';g.fillRect(s.x0-4,s.y-1.5,s.x1-s.x0+8,2.5);
+ for(let i=6;i<s.h.length;i+=23){if(s.h[i]>6){const x=s.x0+i*2;g.fillStyle='#E3ECFA';g.beginPath();g.moveTo(x-2,s.y);g.lineTo(x+2,s.y);g.lineTo(x,s.y+4+s.h[i]*.4);g.fill()}}}
+function drawScene(t,dt){const{g,W,H}=C;
+ const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1B2B5C');bg.addColorStop(1,'#0E1A3A');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ g.fillStyle='#172552';g.beginPath();g.moveTo(0,H);g.lineTo(0,H*.72);g.quadraticCurveTo(W*.2,H*.55,W*.42,H*.7);g.quadraticCurveTo(W*.65,H*.5,W,H*.66);g.lineTo(W,H);g.fill();
+ g.fillStyle='rgba(16,24,52,.75)';g.fillRect(0,0,W,22);g.fillStyle='#A9B5D6';g.font='700 12px Nunito,sans-serif';g.fillText(lang==='uk'?'Finder   Файл   Правка   Вигляд':'Finder   File   Edit   View',16,15);
+ g.fillStyle='#F6F9FF';g.font='14px sans-serif';g.textAlign='right';g.fillText('❄',W-16,16);g.textAlign='left';
+ const[s1,s2,sd]=surf;drawWin(g,s1.o);drawPile(g,s1);drawWin(g,s2.o);drawPile(g,s2);
+ const d=sd.o;g.fillStyle='rgba(40,58,110,.85)';rr(g,d.x,d.y,d.w,d.h,14);g.fill();
+ const n=Math.floor((d.w-16)/44);for(let i=0;i<n;i++){g.fillStyle=['#4C8DF6','#3FA472','#F4C35A','#E5534B','#8A6BE0'][i%5];rr(g,d.x+12+i*44,d.y+6,32,32,8);g.fill()}drawPile(g,sd);
+ // flakes
+ g.fillStyle='#fff';for(const f of sflakes){if(!reduce){f.y+=f.v*dt;f.x+=Math.sin(t+f.p)*12*dt;
+   for(const s of surf){if(f.x>s.x0&&f.x<s.x1){const top=s.y-hAt(s,f.x);if(f.y>=top&&f.y<top+f.v*dt+3){addSnow(s,f.x,.32);Object.assign(f,nf());break}}}
+   if(f.y>H+6)Object.assign(f,nf())}
+  g.globalAlpha=.6+f.r*.15;if(f.star){g.font=`${6+f.r*3}px sans-serif`;g.fillText('❄',f.x,f.y)}else{g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fill()}}
+ g.globalAlpha=1;
+ // gnomes
+ for(const q of gn){const s=surf[q.s],len=s.x1-s.x0-32;
+  if(!reduce){if(q.dig>0){q.dig-=dt;if(q.dig<=0)q.d=Math.random()<.5?1:-1}
+   else{q.u+=q.d*q.sp*dt/len;if(q.u>1){q.u=1;q.d=-1}if(q.u<0){q.u=0;q.d=1}
+    const x=s.x0+16+q.u*len;if(hAt(s,x+q.d*14)>9&&Math.random()<dt*1.2){q.dig=1.1;
+     for(let k=0;k<6;k++)chunks.push({x:x+q.d*16,y:s.y-hAt(s,x+q.d*14),vx:q.d*(40+Math.random()*60),vy:-80-Math.random()*60,l:1});
+     const i=Math.floor((x+q.d*14-s.x0)/2);for(let k=-6;k<=6;k++){const j=i+k;if(j>=0&&j<s.h.length)s.h[j]*=.45}}}}
+  const x=s.x0+16+q.u*len,y=s.y-hAt(s,x)*.55-32,fr=SPR[q.v][q.d<0?1:0];
+  g.drawImage(q.dig>0?fr.d:(Math.floor(t*5+q.v)%2?fr.a:fr.b),Math.round(x-16),Math.round(y))}
+ g.fillStyle='#F6F9FF';chunks=chunks.filter(c=>{c.x+=c.vx*dt;c.vy+=300*dt;c.y+=c.vy*dt;c.l-=dt*1.1;g.globalAlpha=Math.max(0,c.l);g.fillRect(c.x,c.y,3,3);return c.l>0});g.globalAlpha=1;
+ // garland across the mock screen
+ const span=Math.max(90,W/8);for(let i=0,k=0;i*span<W;i++){g.strokeStyle='#33467A';g.lineWidth=1.5;g.beginPath();g.moveTo(i*span,22);g.quadraticCurveTo(i*span+span/2,44,i*span+span,22);g.stroke();
+  for(let j=1;j<=3;j++,k++){const u=j/4,x=i*span+u*span,y=22+2*u*(1-u)*22;const on=reduce?1:.5+.5*Math.sin(t*2+k*2.1);g.globalAlpha=.3*on;g.fillStyle=BULB[k%4];g.beginPath();g.arc(x,y+7,8,0,7);g.fill();g.globalAlpha=.45+.55*on;g.beginPath();g.ellipse(x,y+7,3.2,5,0,0,7);g.fill()}}
+ g.globalAlpha=1;
+ // keep piles from overflowing forever: slow settle
+ if(!reduce)for(const s of surf)for(let i=0;i<s.h.length;i++){if(s.h[i]>16)s.h[i]-=dt*.8}}
+
+// ---- footer gnome ----
+const fg=document.getElementById('fgnome'),fgc=fg.getContext('2d');fgc.imageSmoothingEnabled=false;let fx=.1,fd=1;
+function drawFoot(t,dt){const w=document.body.clientWidth;if(!reduce){fx+=fd*dt*28/w;if(fx>.92)fd=-1;if(fx<.04)fd=1}
+ fg.style.transform=`translateX(${fx*w}px)`;fgc.clearRect(0,0,32,32);const f=SPR[2][fd<0?1:0];fgc.drawImage(Math.floor(t*5)%2?f.a:f.b,0,0)}
+
+layout();
+let last=performance.now(),vis=true;
+new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(sc);
+function frame(now){const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;
+ drawGarland(t);drawSky(t,dt);if(vis)drawScene(t,dt);drawFoot(t,dt);if(!reduce)requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+const ro=new ResizeObserver(()=>{G=fit(gc);S=fit(sky);C=fit(sc);layout();if(reduce)requestAnimationFrame(frame)});ro.observe(sc);
+addEventListener('resize',()=>{G=fit(gc);S=fit(sky)});
+if(reduce&&document.fonts)document.fonts.ready.then(()=>requestAnimationFrame(frame));
+}
+</script>
+</body>
+</html>

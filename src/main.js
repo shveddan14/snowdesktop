@@ -1,0 +1,290 @@
+const { app, BrowserWindow, Tray, Menu, screen, ipcMain, nativeImage } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const T = require('./i18n');
+const { startTracker, readMacDockInfo, dockSlots } = require('./tracker');
+
+const isMac = process.platform === 'darwin';
+const isWin = process.platform === 'win32';
+const TEST = process.env.SNOW_TEST === '1';
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+}
+
+const DEFAULTS = {
+  lang: 'uk', enabled: true, amount: 60, size: 3, speed: 3, wind: 1, shape: 'mix',
+  windows: true, gnomes: true, pile: true, garland: true, autostart: true, hideFullscreen: true
+};
+
+let settings = null;
+let firstRun = false;
+let tray = null;
+let settingsWin = null;
+let tracker = null;
+let pausedUntil = 0;
+let pauseTimer = null;
+let lastWindows = [];
+let fullscreenActive = false;
+let dockInfo = null;
+let runningApps = [];
+let lastDockKey = '';
+const overlays = new Map(); // display.id -> BrowserWindow
+
+// ---------- settings ----------
+function settingsFile() { return path.join(app.getPath('userData'), 'settings.json'); }
+
+function loadSettings() {
+  let saved = {};
+  try { saved = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch (e) { firstRun = true; }
+  const lang = (app.getLocale() || '').toLowerCase().startsWith('en') ? 'en' : 'uk';
+  settings = Object.assign({}, DEFAULTS, { lang }, saved);
+}
+
+let saveTimer = null;
+function saveSettings() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
+      fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2));
+    } catch (e) { console.error('save failed', e); }
+  }, 300);
+}
+
+function applyLoginItem() {
+  if (TEST || !app.isPackaged) return;
+  try { app.setLoginItemSettings({ openAtLogin: !!settings.autostart }); } catch (e) { /* not supported */ }
+}
+
+function snowActive() { return settings.enabled && Date.now() >= pausedUntil; }
+
+function stateForRenderer() {
+  return Object.assign({}, settings, { active: snowActive() });
+}
+
+function broadcast(channel, payload) {
+  for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send(channel, payload);
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send(channel, payload);
+}
+
+function updateSettings(patch) {
+  const before = settings;
+  settings = Object.assign({}, settings, patch);
+  saveSettings();
+  if (before.autostart !== settings.autostart) applyLoginItem();
+  if (before.hideFullscreen !== settings.hideFullscreen) refreshOverlayVisibility();
+  broadcast('settings', stateForRenderer());
+  buildTrayMenu();
+}
+
+// ---------- overlays ----------
+function displayInfo(d) {
+  return { id: d.id, bounds: d.bounds, workArea: d.workArea, primary: d.id === screen.getPrimaryDisplay().id };
+}
+
+function createOverlay(display) {
+  const b = display.bounds;
+  const win = new BrowserWindow({
+    x: b.x, y: b.y, width: b.width, height: b.height,
+    transparent: true, frame: false, resizable: false, movable: false, focusable: false,
+    skipTaskbar: true, hasShadow: false, alwaysOnTop: true, enableLargerThanScreen: true,
+    show: false, backgroundColor: '#00000000', roundedCorners: false,
+    type: isWin ? 'toolbar' : undefined,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false }
+  });
+  win.setIgnoreMouseEvents(true);
+  win.setAlwaysOnTop(true, 'screen-saver');
+  if (isMac) win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+  win.setBounds(b);
+  win.loadFile(path.join(__dirname, 'overlay.html'));
+  win.webContents.on('did-finish-load', () => {
+    if (TEST) win.webContents.insertCSS('body{background:#1B2D5A}');
+    win.webContents.send('init', { display: displayInfo(display), settings: stateForRenderer(), dock: dockForRenderer(), platform: process.platform });
+    win.webContents.send('windows', lastWindows);
+    win.showInactive();
+  });
+  overlays.set(display.id, win);
+}
+
+function syncDisplays() {
+  const displays = screen.getAllDisplays();
+  const ids = new Set(displays.map((d) => d.id));
+  for (const [id, w] of overlays) {
+    if (!ids.has(id)) { if (!w.isDestroyed()) w.destroy(); overlays.delete(id); }
+  }
+  for (const d of displays) {
+    const w = overlays.get(d.id);
+    if (!w) createOverlay(d);
+    else if (!w.isDestroyed()) {
+      w.setBounds(d.bounds);
+      w.webContents.send('display', displayInfo(d));
+    }
+  }
+}
+
+function refreshOverlayVisibility() {
+  for (const w of overlays.values()) {
+    if (w.isDestroyed()) continue;
+    // Snow hides itself over full-screen apps (see overlay.js); the garland stays.
+    if (!w.isVisible()) w.showInactive();
+  }
+}
+
+function dockForRenderer() {
+  if (!dockInfo) return null;
+  return { orientation: dockInfo.orientation, autohide: dockInfo.autohide, slots: dockSlots(dockInfo, runningApps) };
+}
+
+function pushDock() {
+  const d = dockForRenderer();
+  const key = JSON.stringify(d);
+  if (key === lastDockKey) return;
+  lastDockKey = key;
+  for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('dock', d);
+}
+
+function onWindowsUpdate({ windows, fullscreen, apps }) {
+  if (apps) { runningApps = apps; pushDock(); }
+  lastWindows = windows.map(([id, x, y, w, h]) => {
+    let r = { x, y, width: w, height: h };
+    if (isWin) r = screen.screenToDipRect(null, r);
+    return [String(id), Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+  });
+  for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('windows', lastWindows);
+  if (fullscreen !== fullscreenActive) {
+    fullscreenActive = fullscreen;
+    refreshOverlayVisibility();
+  }
+}
+
+// ---------- settings window ----------
+function openSettings() {
+  if (settingsWin && !settingsWin.isDestroyed()) {
+    settingsWin.show();
+    settingsWin.focus();
+    return;
+  }
+  settingsWin = new BrowserWindow({
+    width: 1000, height: 770, resizable: false, maximizable: false, fullscreenable: false,
+    show: false, backgroundColor: '#0B1530', title: T[settings.lang].appName,
+    titleBarStyle: 'hidden',
+    trafficLightPosition: { x: 16, y: 15 },
+    titleBarOverlay: isWin ? { color: '#08102A', symbolColor: '#EAF2FF', height: 44 } : undefined,
+    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js') }
+  });
+  settingsWin.setMenuBarVisibility(false);
+  settingsWin.loadFile(path.join(__dirname, 'settings.html'));
+  settingsWin.once('ready-to-show', () => {
+    settingsWin.show();
+    if (isMac) app.focus({ steal: true });
+  });
+  settingsWin.on('closed', () => { settingsWin = null; });
+}
+
+// ---------- tray / menu bar ----------
+function trayImage() {
+  if (isMac) {
+    const img = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'trayTemplate.png'));
+    img.setTemplateImage(true);
+    return img;
+  }
+  return nativeImage.createFromPath(path.join(__dirname, '..', 'assets', isWin ? 'tray.ico' : 'tray.png'));
+}
+
+function pause(ms) {
+  pausedUntil = ms ? Date.now() + ms : 0;
+  clearTimeout(pauseTimer);
+  if (ms) pauseTimer = setTimeout(() => { pausedUntil = 0; broadcast('settings', stateForRenderer()); buildTrayMenu(); }, ms);
+  broadcast('settings', stateForRenderer());
+  buildTrayMenu();
+}
+
+function buildTrayMenu() {
+  if (!tray) return;
+  const t = T[settings.lang];
+  const paused = Date.now() < pausedUntil;
+  tray.setToolTip(t.appName);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: t.appName, enabled: false },
+    { type: 'separator' },
+    { label: t.trayOn, type: 'checkbox', checked: settings.enabled, click: (i) => updateSettings({ enabled: i.checked }) },
+    { label: t.shake, click: () => broadcast('shake') },
+    paused ? { label: t.resume, click: () => pause(0) } : { label: t.pause, click: () => pause(60 * 60 * 1000) },
+    { label: t.settings, click: openSettings },
+    { type: 'separator' },
+    { label: t.quit, click: () => app.quit() }
+  ]));
+}
+
+// ---------- IPC ----------
+ipcMain.handle('get-settings', () => stateForRenderer());
+ipcMain.on('set-settings', (_e, patch) => {
+  const allowed = {};
+  for (const k of Object.keys(DEFAULTS)) if (k in patch) allowed[k] = patch[k];
+  updateSettings(allowed);
+});
+ipcMain.on('reset-settings', () => updateSettings(Object.assign({}, DEFAULTS, { lang: settings.lang })));
+ipcMain.on('close-settings', () => { if (settingsWin) settingsWin.close(); });
+
+// ---------- app lifecycle ----------
+app.on('second-instance', () => openSettings());
+app.on('window-all-closed', (e) => { /* keep running in the tray */ });
+app.on('before-quit', () => { if (tracker) tracker.stop(); });
+
+app.whenReady().then(() => {
+  if (isMac && app.dock) app.dock.hide();
+  loadSettings();
+  applyLoginItem();
+
+  const start = () => {
+    syncDisplays();
+    screen.on('display-added', syncDisplays);
+    screen.on('display-removed', syncDisplays);
+    screen.on('display-metrics-changed', syncDisplays);
+
+    tray = new Tray(trayImage());
+    buildTrayMenu();
+    if (!isMac) tray.on('click', openSettings);
+
+    if (TEST) runTestMode();
+    else tracker = startTracker(onWindowsUpdate);
+
+    if (firstRun && !TEST) openSettings();
+    if (firstRun) saveSettings();
+  };
+
+  readMacDockInfo((info) => {
+    dockInfo = info;
+    start();
+    if (isMac) setInterval(() => readMacDockInfo((i) => { if (i) { dockInfo = i; pushDock(); } }), 20000);
+  });
+});
+
+// Linux-only self test: fake windows, then save screenshots and quit.
+function runTestMode() {
+  const fake = [['a', 520, 470, 400, 230], ['b', 100, 230, 520, 320]];
+  let t = 0;
+  const iv = setInterval(() => {
+    t += 1;
+    // move window "b" a little to check that its snow follows it
+    const b = ['b', 100 + Math.min(t, 40), 230, 520, 320];
+    const max = process.env.SNOW_TEST_MAX === '1' && t > 60 ? [['m', 0, 0, 1440, 900]] : (process.env.SNOW_TEST_MAX === '2' && t > 60 ? [['m', 0, 0, 1440, 860]] : []);
+    onWindowsUpdate({ windows: [...max, fake[0], b], fullscreen: false });
+  }, 150);
+  if (process.env.SNOW_TEST_SETTINGS === '1') openSettings();
+  setTimeout(async () => {
+    clearInterval(iv);
+    const outDir = process.env.SNOW_TEST_OUT || '/tmp';
+    for (const w of overlays.values()) {
+      const img = await w.webContents.capturePage();
+      fs.writeFileSync(path.join(outDir, 'overlay.png'), img.toPNG());
+    }
+    if (settingsWin) {
+      const img = await settingsWin.webContents.capturePage();
+      fs.writeFileSync(path.join(outDir, 'settings.png'), img.toPNG());
+    }
+    app.exit(0);
+  }, Number(process.env.SNOW_TEST_MS || 25000));
+}
