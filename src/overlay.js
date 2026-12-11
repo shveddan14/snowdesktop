@@ -17,7 +17,7 @@
   let W = 0, H = 0, dpr = 1;
   let display = null, settings = null, dock = null, platform = '';
   let ledges = new Map();
-  let flakes = [], chunks = [], gnomes = [];
+  let flakes = [], chunks = [], gnomes = [], drifts = [];
   let pendingWindows = null;
   let running = false, lastT = 0, time = 0;
   let covered = false; // the front window fills this screen (maximized or full screen)
@@ -136,9 +136,9 @@
     const max = settings && settings.pile ? GROUND_MAX : 0;
     const dockAtBottom = platform === 'darwin' && dock && dock.orientation === 'bottom' && !dock.autohide && H - workBottom > 20;
     if (dockAtBottom) {
-      // The Dock floats a few points below the work area; icons sit about 0.7 Dock-heights apart.
+      // The Dock floats a few points below the work area; icons sit about 0.79 Dock-heights apart.
       const dockH = H - workBottom;
-      const dw = Math.min(W - 20, Math.max(160, dock.slots * dockH * 0.7 + 16));
+      const dw = Math.min(W - 10, Math.max(160, dock.slots * dockH * 0.79 + 16));
       const x0 = Math.round((W - dw) / 2);
       const top = workBottom + 4;
       ledges.set('ground-dock', newLedge('ground-dock', 'ground', x0, top, Math.round(dw), max ? DOCK_MAX : 0));
@@ -425,8 +425,8 @@
       ctx.lineTo(x0 - 1, l.y - cols[start] * 0.7);
       for (let k = start; k < end; k++) {
         const xm = l.x + k * COL + COL / 2;
-        const nh = k + 1 < end ? cols[k + 1] : cols[k] * 0.7;
-        ctx.quadraticCurveTo(xm, l.y - cols[k], xm + COL / 2, l.y - (cols[k] + nh) / 2);
+        const hk = cols[k] + ripple(l, k), hn = k + 1 < end ? cols[k + 1] + ripple(l, k + 1) : cols[k] * 0.7;
+        ctx.quadraticCurveTo(xm, l.y - hk, xm + COL / 2, l.y - (hk + hn) / 2);
       }
       ctx.lineTo(x1 + 1, base);
       ctx.closePath();
@@ -453,6 +453,70 @@
         ctx.fill();
       }
     }
+  }
+
+  // ---------- wind-blown snow moving along the piles ----------
+  function windDir() {
+    if (settings.wind) return settings.wind;
+    return Math.sin(time * 0.15) >= 0 ? 0.8 : -0.8; // a gentle breeze that turns now and then
+  }
+
+  // Small dunes that travel along the pile with the wind.
+  function ripple(l, k) {
+    const h = l.cols[k];
+    if (h < 3) return 0;
+    const w = windDir();
+    const x = l.x + k * COL - time * (6 + Math.abs(w) * 3) * Math.sign(w);
+    return (Math.sin(x / 17) * 0.6 + Math.sin(x / 7.3) * 0.4) * Math.min(1.8, h * 0.12);
+  }
+
+  function updateDrifts(dt) {
+    const w = windDir(), dir = Math.sign(w), strength = 0.5 + Math.abs(w) / 5;
+    for (const l of ledges.values()) {
+      if (!ledgeActive(l) || l.max <= 0 || drifts.length > 300) continue;
+      const rate = (l.w / 220) * strength * (l.kind === 'ground' ? 1.6 : 0.6);
+      if (Math.random() < rate * dt) {
+        const c = Math.floor(Math.random() * l.cols.length);
+        if (l.vis[c] && l.cols[c] > 2.5) {
+          drifts.push({ l: l.id, rel: c * COL, vx: dir * rand(25, 45) * strength, life: rand(1.2, 3), age: 0, r: rand(0.8, 1.8), hop: rand(0, 6.28) });
+        }
+      }
+      // a little snow really moves downwind; at the downwind end it blows off
+      const f = Math.min(0.4, 0.12 * Math.abs(w) * dt);
+      if (f > 0 && l.cols.length > 2) {
+        const n = l.cols.length;
+        if (dir > 0) { for (let c = n - 1; c > 0; c--) { const m = l.cols[c - 1] * f * 0.15; l.cols[c - 1] -= m; l.cols[c] = Math.min(l.max, l.cols[c] + m); } }
+        else { for (let c = 0; c < n - 1; c++) { const m = l.cols[c + 1] * f * 0.15; l.cols[c + 1] -= m; l.cols[c] = Math.min(l.max, l.cols[c] + m); } }
+      }
+    }
+    for (let i = drifts.length - 1; i >= 0; i--) {
+      const d = drifts[i];
+      const l = ledges.get(d.l);
+      d.age += dt;
+      d.rel += d.vx * dt;
+      if (!l || d.age > d.life) { drifts.splice(i, 1); continue; }
+      if (d.rel < 0 || d.rel >= l.w) {
+        if (chunks.length < 600) chunks.push({ x: l.x + d.rel, y: l.y - 4, vx: d.vx, vy: rand(-30, 10), r: d.r, ball: false });
+        drifts.splice(i, 1);
+      }
+    }
+  }
+
+  function drawDrifts() {
+    ctx.fillStyle = '#FFFFFF';
+    for (const d of drifts) {
+      const l = ledges.get(d.l);
+      if (!l) continue;
+      const c = Math.max(0, Math.min(l.cols.length - 1, Math.floor(d.rel / COL)));
+      if (!l.vis[c]) continue;
+      const fade = Math.min(1, d.age * 3, (d.life - d.age) * 2);
+      const y = l.y - l.cols[c] - 2 - Math.abs(Math.sin(d.hop + d.age * 7)) * 5;
+      ctx.globalAlpha = 0.75 * fade;
+      ctx.beginPath();
+      ctx.arc(l.x + d.rel, y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawFlakes() {
@@ -506,9 +570,11 @@
       updateFlakes(dt);
       updateChunks(dt);
       for (const l of ledges.values()) settle(l);
+      updateDrifts(dt);
       updateGnomes(dt);
       for (const l of ledges.values()) drawLedge(l);
       drawChunks();
+      drawDrifts();
       drawGnomes();
       drawFlakes();
     }

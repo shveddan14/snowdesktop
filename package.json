@@ -1,6 +1,6 @@
 {
   "name": "desktop-snow",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Falling snow, snowy windows and gnomes with shovels on your desktop",
   "main": "src/main.js",
   "scripts": {
