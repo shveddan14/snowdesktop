@@ -12,7 +12,8 @@
   "license": "MIT",
   "devDependencies": {
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "resedit": "^2.0.3"
   },
   "productName": "Desktop Snow",
   "build": {
@@ -51,18 +52,20 @@
       "icon": "build/icon.ico",
       "target": [
         {
-          "target": "nsis",
+          "target": "dir",
           "arch": [
             "x64"
           ]
         }
-      ]
+      ],
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false
     },
-    "publish": null
+    "publish": null,
+    "afterPack": "scripts/win-resources.js"
   }
 }
