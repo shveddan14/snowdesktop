@@ -1,6 +1,6 @@
 {
   "name": "desktop-snow",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Falling snow, snowy windows and gnomes with shovels on your desktop",
   "main": "src/main.js",
   "scripts": {
@@ -44,7 +44,8 @@
         }
       ],
       "extendInfo": {
-        "LSUIElement": true
+        "LSUIElement": true,
+        "NSAppleEventsUsageDescription": "Desktop Snow reads where the Dock is so snow can lie exactly on it."
       },
       "identity": null
     },

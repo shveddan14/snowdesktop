@@ -19,6 +19,7 @@
   let ledges = new Map();
   let flakes = [], chunks = [], gnomes = [], drifts = [];
   let pendingWindows = null;
+  let dockTarget = null;      // where the Dock pile is heading (real Dock bar)
   let running = false, lastT = 0, time = 0;
   let covered = false; // the front window fills this screen (maximized or full screen)
   let gnomeSprites = null, flakeSprites = null, bulbSprites = null;
@@ -135,7 +136,12 @@
     const workBottom = Math.min(H, wa.y + wa.height - window.screenY);
     const max = settings && settings.pile ? GROUND_MAX : 0;
     const dockAtBottom = platform === 'darwin' && dock && dock.orientation === 'bottom' && !dock.autohide && H - workBottom > 20;
-    if (dockAtBottom) {
+    const real = dockRectHere();
+    dockTarget = real;
+    if (real) {
+      // The real Dock bar: the snow lies exactly on its top edge, as wide as the bar.
+      ledges.set('ground-dock', newLedge('ground-dock', 'ground', real.x, real.y, real.w, max ? DOCK_MAX : 0));
+    } else if (dockAtBottom) {
       // The Dock floats a few points below the work area; icons sit about 0.79 Dock-heights apart.
       const dockH = H - workBottom;
       const dw = Math.min(W - 10, Math.max(160, dock.slots * dockH * 0.79 + 16));
@@ -146,6 +152,34 @@
       ledges.set('ground', newLedge('ground', 'ground', 0, workBottom, W, max));
     }
     restore();
+  }
+
+  // Where the real Dock bar is on this screen (overlay coordinates), or null.
+  function dockRectHere() {
+    if (!dock || !dock.rect) return null;
+    const [x, y, w, h] = dock.rect;
+    const lx = x - window.screenX, ly = y - window.screenY;
+    if (w < 60 || w < h) return null;                    // only a Dock along the bottom
+    if (lx + w <= 0 || lx >= W) return null;             // on another display
+    if (ly + h < H - 300 || ly > H + 300) return null;
+    return { x: lx, y: ly, w };
+  }
+
+  // The Dock grows when icons are magnified and slides when it hides: the snow follows,
+  // stretching with the bar and carrying the gnomes along.
+  function followDock(dt) {
+    const l = ledges.get('ground-dock');
+    if (!l || !dockTarget) return;
+    const k = Math.min(1, dt * 22);
+    const step = (a, b) => (Math.abs(b - a) < 0.5 ? b : a + (b - a) * k);
+    const nx = step(l.x, dockTarget.x), ny = step(l.y, dockTarget.y), nw = step(l.w, dockTarget.w);
+    if (nw !== l.w) {
+      const f = nw / l.w;
+      for (const g of gnomesOn(l.id)) g.relX *= f;
+      for (const d of drifts) if (d.l === l.id) d.rel *= f;
+      resampleLedge(l, nw);
+    }
+    l.x = nx; l.y = ny;
   }
 
   function dropLedgeSnow(l, keep) {
@@ -273,6 +307,14 @@
     if (n > 2 && l.kind === 'win') {
       cols[0] = Math.min(cols[0], cols[1] * 0.6);
       cols[n - 1] = Math.min(cols[n - 1], cols[n - 2] * 0.6);
+    }
+    if (l.id === 'ground-dock' && n > 12) {
+      // round the cap off where the Dock's corners curve down
+      for (let i = 0; i < 5; i++) {
+        const cap = l.max * (i + 1) / 6;
+        if (cols[i] > cap) cols[i] = cap;
+        if (cols[n - 1 - i] > cap) cols[n - 1 - i] = cap;
+      }
     }
   }
 
@@ -567,6 +609,7 @@
     const snowHidden = covered && settings.hideFullscreen;
     ctx.clearRect(0, 0, W, H);
     if (!snowHidden) {
+      followDock(dt);
       updateFlakes(dt);
       updateChunks(dt);
       for (const l of ledges.values()) settle(l);
@@ -633,5 +676,12 @@
   window.snow.on('settings', (s) => { if (display) applySettings(s); });
   window.snow.on('windows', (list) => applyWindows(list));
   window.snow.on('shake', () => shake());
-  window.snow.on('dock', (d) => { dock = d; if (display) buildGround(); });
+  window.snow.on('dock', (d) => {
+    dock = d;
+    if (!display) return;
+    // Only the Dock bar moved or stretched: let the pile follow it smoothly instead of rebuilding.
+    const real = dockRectHere();
+    if (real && dockTarget && ledges.has('ground-dock')) { dockTarget = real; return; }
+    buildGround();
+  });
 })();

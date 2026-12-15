@@ -1,8 +1,8 @@
-const { app, BrowserWindow, Tray, Menu, screen, ipcMain, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, screen, ipcMain, nativeImage, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const T = require('./i18n');
-const { startTracker, readMacDockInfo, dockSlots } = require('./tracker');
+const { startTracker, startDockTracker, readMacDockInfo, dockSlots } = require('./tracker');
 
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
@@ -29,6 +29,9 @@ let fullscreenActive = false;
 let dockInfo = null;
 let runningApps = [];
 let lastDockKey = '';
+let dockRect = null;      // real Dock bar [x, y, w, h], read via Accessibility
+let dockTracker = null;
+let askedAccess = false;
 const overlays = new Map(); // display.id -> BrowserWindow
 
 // ---------- settings ----------
@@ -132,8 +135,9 @@ function refreshOverlayVisibility() {
 }
 
 function dockForRenderer() {
-  if (!dockInfo) return null;
-  return { orientation: dockInfo.orientation, autohide: dockInfo.autohide, slots: dockSlots(dockInfo, runningApps) };
+  if (!dockInfo && !dockRect) return null;
+  if (!dockInfo) return { orientation: 'bottom', autohide: false, slots: 0, rect: dockRect };
+  return { orientation: dockInfo.orientation, autohide: dockInfo.autohide, slots: dockSlots(dockInfo, runningApps), rect: dockRect };
 }
 
 function pushDock() {
@@ -142,6 +146,22 @@ function pushDock() {
   if (key === lastDockKey) return;
   lastDockKey = key;
   for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('dock', d);
+}
+
+function onDockUpdate({ rect, error }) {
+  if (rect) { dockRect = rect; pushDock(); return; }
+  if (dockRect) { dockRect = null; pushDock(); }
+  // Reading the Dock needs Accessibility access: ask macOS once, then fall back to the estimate.
+  if (!askedAccess && isMac && !settings.askedAccessibility) {
+    askedAccess = true;
+    try {
+      if (!systemPreferences.isTrustedAccessibilityClient(false)) {
+        systemPreferences.isTrustedAccessibilityClient(true);
+        settings.askedAccessibility = true;
+        saveSettings();
+      }
+    } catch (e) { /* not supported */ }
+  }
 }
 
 function onWindowsUpdate({ windows, fullscreen, apps }) {
@@ -231,7 +251,7 @@ ipcMain.on('close-settings', () => { if (settingsWin) settingsWin.close(); });
 // ---------- app lifecycle ----------
 app.on('second-instance', () => openSettings());
 app.on('window-all-closed', (e) => { /* keep running in the tray */ });
-app.on('before-quit', () => { if (tracker) tracker.stop(); });
+app.on('before-quit', () => { if (tracker) tracker.stop(); if (dockTracker) dockTracker.stop(); });
 
 app.whenReady().then(() => {
   if (isMac && app.dock) app.dock.hide();
@@ -249,7 +269,10 @@ app.whenReady().then(() => {
     if (!isMac) tray.on('click', openSettings);
 
     if (TEST) runTestMode();
-    else tracker = startTracker(onWindowsUpdate);
+    else {
+      tracker = startTracker(onWindowsUpdate);
+      if (isMac) dockTracker = startDockTracker(onDockUpdate);
+    }
 
     if (firstRun && !TEST) openSettings();
     if (firstRun) saveSettings();
@@ -272,6 +295,13 @@ function runTestMode() {
     const b = ['b', 100 + Math.min(t, 40), 230, 520, 320];
     const max = process.env.SNOW_TEST_MAX === '1' && t > 60 ? [['m', 0, 0, 1440, 900]] : (process.env.SNOW_TEST_MAX === '2' && t > 60 ? [['m', 0, 0, 1440, 860]] : []);
     onWindowsUpdate({ windows: [...max, fake[0], b], fullscreen: false });
+    if (process.env.SNOW_TEST_DOCK) {
+      // a fake Dock bar along the bottom; it "magnifies" (gets wider) for a while
+      const sz = screen.getPrimaryDisplay().bounds;
+      const grow = t > 80 && t < 150 ? 140 : 0;
+      const w = 700 + grow;
+      onDockUpdate({ rect: [Math.round((sz.width - w) / 2), sz.height - 70, w, 64] });
+    }
   }, 150);
   if (process.env.SNOW_TEST_SETTINGS === '1') openSettings();
   setTimeout(async () => {
