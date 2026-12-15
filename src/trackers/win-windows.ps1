@@ -19,6 +19,8 @@ public static class SnowWin {
   [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr h);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
+  public static bool MouseDown() { return (GetAsyncKeyState(1) & 0x8000) != 0 || (GetAsyncKeyState(2) & 0x8000) != 0; }
   [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
   [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO mi);
   [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
@@ -88,14 +90,23 @@ public static class SnowWin {
 
 [SnowWin]::Init()
 $tick = 0
+$last = ''
+$still = 0
 while ($true) {
   $tick++
   if ($ParentPid -gt 0 -and ($tick % 20) -eq 0) {
     if (-not (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue)) { exit }
   }
   try {
-    [Console]::Out.WriteLine([SnowWin]::Snapshot([uint32]$ParentPid))
-    [Console]::Out.Flush()
+    $line = [SnowWin]::Snapshot([uint32]$ParentPid)
+    if ($line -ne $last -or ($tick % 20) -eq 0) {
+      [Console]::Out.WriteLine($line)
+      [Console]::Out.Flush()
+    }
+    if ($line -eq $last) { $still++ } else { $still = 0; $last = $line }
   } catch { }
-  Start-Sleep -Milliseconds 150
+  # Power saving: poll fast only while windows move (mouse held or they just changed).
+  if ([SnowWin]::MouseDown()) { Start-Sleep -Milliseconds 100 }
+  elseif ($still -lt 6) { Start-Sleep -Milliseconds 150 }
+  else { Start-Sleep -Milliseconds 500 }
 }

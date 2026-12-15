@@ -8,7 +8,8 @@ function scriptPath(name) {
   return path.join(__dirname, 'trackers', name).replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep);
 }
 
-function startTracker(onUpdate) {
+// onDock (macOS only) gets { rect: [x, y, w, h] } or { error: '...' } from the same helper.
+function startTracker(onUpdate, onDock) {
   let child = null;
   let stopped = false;
   let buf = '';
@@ -16,11 +17,16 @@ function startTracker(onUpdate) {
   let recycle = null;
 
   function handleLine(line) {
-    if (!line || (line === last && line.indexOf('"apps"') < 0)) return;
-    last = line;
+    if (!line) return;
+    if (line.startsWith('{"w"')) {
+      if (line === last && line.indexOf('"apps"') < 0) return;
+      last = line;
+    }
     try {
       const data = JSON.parse(line);
-      onUpdate({ windows: data.w || [], fullscreen: !!data.fs, apps: data.apps || null });
+      if (data.w) onUpdate({ windows: data.w, fullscreen: !!data.fs, apps: data.apps || null });
+      else if (onDock && Array.isArray(data.r) && data.r.length === 4) onDock({ rect: data.r });
+      else if (onDock && data.e) onDock({ error: String(data.e) });
     } catch (e) { /* ignore partial lines */ }
   }
 
@@ -105,36 +111,4 @@ function dockSlots(info, running) {
   return 1 + set.size + info.others + 1 + separators * 0.4;
 }
 
-// macOS: follows the real Dock bar (position and width, also while icons are magnified).
-// Calls onUpdate({ rect: [x, y, w, h] }) or onUpdate({ error: '...' }).
-function startDockTracker(onUpdate) {
-  if (process.platform !== 'darwin') return { stop() {} };
-  let child = null, stopped = false, buf = '';
-  function spawnIt() {
-    if (stopped) return;
-    child = spawn('/usr/bin/osascript', ['-l', 'JavaScript', scriptPath('mac-dock.js'), String(process.pid)]);
-    buf = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (d) => {
-      buf += d;
-      let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, i).trim();
-        buf = buf.slice(i + 1);
-        try {
-          const m = JSON.parse(line);
-          if (Array.isArray(m.r) && m.r.length === 4) onUpdate({ rect: m.r });
-          else if (m.e) onUpdate({ error: String(m.e) });
-        } catch (e) { /* ignore partial lines */ }
-      }
-    });
-    child.stderr.on('data', (d) => console.error('[dock]', String(d).trim()));
-    child.on('exit', () => { child = null; if (!stopped) setTimeout(spawnIt, 2000); });
-  }
-  spawnIt();
-  // The JXA bridge leaks a little memory per poll, so recycle the helper now and then.
-  const recycle = setInterval(() => { if (child) child.kill(); }, 10 * 60 * 1000);
-  return { stop() { stopped = true; clearInterval(recycle); if (child) child.kill(); } };
-}
-
-module.exports = { startTracker, startDockTracker, readMacDockInfo, dockSlots };
+module.exports = { startTracker, readMacDockInfo, dockSlots };

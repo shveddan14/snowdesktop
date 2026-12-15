@@ -1,8 +1,8 @@
-const { app, BrowserWindow, Tray, Menu, screen, ipcMain, nativeImage, systemPreferences } = require('electron');
+const { app, BrowserWindow, Tray, Menu, screen, ipcMain, nativeImage, systemPreferences, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const T = require('./i18n');
-const { startTracker, startDockTracker, readMacDockInfo, dockSlots } = require('./tracker');
+const { startTracker, readMacDockInfo, dockSlots } = require('./tracker');
 
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
@@ -11,6 +11,17 @@ const TEST = process.env.SNOW_TEST === '1';
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 }
+
+// Power saving: Chromium features this little overlay app never needs.
+app.commandLine.appendSwitch('disable-features',
+  'SpareRendererForSitePerProcess,CalculateNativeWinOcclusion,MediaRouter,DialMediaRouteProvider,AutofillServerCommunication,OptimizationHints,Translate');
+app.commandLine.appendSwitch('enable-features', 'NetworkServiceInProcess2');
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-breakpad');
+app.commandLine.appendSwitch('disable-renderer-accessibility');
+// A smaller JavaScript heap: the overlay needs only a few MB.
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=96 --max-semi-space-size=2');
 
 const DEFAULTS = {
   lang: 'uk', enabled: true, amount: 60, size: 3, speed: 3, wind: 1, shape: 'mix',
@@ -30,8 +41,8 @@ let dockInfo = null;
 let runningApps = [];
 let lastDockKey = '';
 let dockRect = null;      // real Dock bar [x, y, w, h], read via Accessibility
-let dockTracker = null;
 let askedAccess = false;
+let locked = false;       // screen locked / Mac asleep: nothing is visible, so do nothing
 const overlays = new Map(); // display.id -> BrowserWindow
 
 // ---------- settings ----------
@@ -60,7 +71,25 @@ function applyLoginItem() {
   try { app.setLoginItemSettings({ openAtLogin: !!settings.autostart }); } catch (e) { /* not supported */ }
 }
 
-function snowActive() { return settings.enabled && Date.now() >= pausedUntil; }
+function snowActive() { return settings.enabled && !locked && Date.now() >= pausedUntil; }
+
+// The window/Dock helpers run only while snow is on: off, paused or a locked screen costs nothing.
+function syncTrackers() {
+  if (TEST || !settings) return;
+  const need = snowActive();
+  if (need && !tracker) {
+    tracker = startTracker(onWindowsUpdate, isMac ? onDockUpdate : null);
+  } else if (!need && tracker) {
+    tracker.stop(); tracker = null;
+  }
+}
+
+function setLocked(v) {
+  if (locked === v) return;
+  locked = v;
+  broadcast('settings', stateForRenderer());
+  syncTrackers();
+}
 
 function stateForRenderer() {
   return Object.assign({}, settings, { active: snowActive() });
@@ -79,6 +108,7 @@ function updateSettings(patch) {
   if (before.hideFullscreen !== settings.hideFullscreen) refreshOverlayVisibility();
   broadcast('settings', stateForRenderer());
   buildTrayMenu();
+  syncTrackers();
 }
 
 // ---------- overlays ----------
@@ -94,7 +124,7 @@ function createOverlay(display) {
     skipTaskbar: true, hasShadow: false, alwaysOnTop: true, enableLargerThanScreen: true,
     show: false, backgroundColor: '#00000000', roundedCorners: false,
     type: isWin ? 'toolbar' : undefined,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, spellcheck: false, enableWebSQL: false }
   });
   win.setIgnoreMouseEvents(true);
   win.setAlwaysOnTop(true, 'screen-saver');
@@ -192,7 +222,7 @@ function openSettings() {
     trafficLightPosition: { x: 16, y: 15 },
     titleBarOverlay: isWin ? { color: '#08102A', symbolColor: '#EAF2FF', height: 44 } : undefined,
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js') }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false, enableWebSQL: false }
   });
   settingsWin.setMenuBarVisibility(false);
   settingsWin.loadFile(path.join(__dirname, 'settings.html'));
@@ -216,9 +246,10 @@ function trayImage() {
 function pause(ms) {
   pausedUntil = ms ? Date.now() + ms : 0;
   clearTimeout(pauseTimer);
-  if (ms) pauseTimer = setTimeout(() => { pausedUntil = 0; broadcast('settings', stateForRenderer()); buildTrayMenu(); }, ms);
+  if (ms) pauseTimer = setTimeout(() => { pausedUntil = 0; broadcast('settings', stateForRenderer()); buildTrayMenu(); syncTrackers(); }, ms);
   broadcast('settings', stateForRenderer());
   buildTrayMenu();
+  syncTrackers();
 }
 
 function buildTrayMenu() {
@@ -251,7 +282,7 @@ ipcMain.on('close-settings', () => { if (settingsWin) settingsWin.close(); });
 // ---------- app lifecycle ----------
 app.on('second-instance', () => openSettings());
 app.on('window-all-closed', (e) => { /* keep running in the tray */ });
-app.on('before-quit', () => { if (tracker) tracker.stop(); if (dockTracker) dockTracker.stop(); });
+app.on('before-quit', () => { if (tracker) tracker.stop(); });
 
 app.whenReady().then(() => {
   if (isMac && app.dock) app.dock.hide();
@@ -269,10 +300,10 @@ app.whenReady().then(() => {
     if (!isMac) tray.on('click', openSettings);
 
     if (TEST) runTestMode();
-    else {
-      tracker = startTracker(onWindowsUpdate);
-      if (isMac) dockTracker = startDockTracker(onDockUpdate);
-    }
+    else syncTrackers();
+
+    for (const ev of ['lock-screen', 'suspend']) powerMonitor.on(ev, () => setLocked(true));
+    for (const ev of ['unlock-screen', 'resume']) powerMonitor.on(ev, () => setLocked(false));
 
     if (firstRun && !TEST) openSettings();
     if (firstRun) saveSettings();
@@ -281,7 +312,7 @@ app.whenReady().then(() => {
   readMacDockInfo((info) => {
     dockInfo = info;
     start();
-    if (isMac) setInterval(() => readMacDockInfo((i) => { if (i) { dockInfo = i; pushDock(); } }), 20000);
+    if (isMac) setInterval(() => { if (snowActive()) readMacDockInfo((i) => { if (i) { dockInfo = i; pushDock(); } }); }, 60000);
   });
 });
 
