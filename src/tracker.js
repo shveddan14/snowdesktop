@@ -105,4 +105,36 @@ function dockSlots(info, running) {
   return 1 + set.size + info.others + 1 + separators * 0.4;
 }
 
-module.exports = { startTracker, readMacDockInfo, dockSlots };
+// macOS: follows the real Dock bar (position and width, also while icons are magnified).
+// Calls onUpdate({ rect: [x, y, w, h] }) or onUpdate({ error: '...' }).
+function startDockTracker(onUpdate) {
+  if (process.platform !== 'darwin') return { stop() {} };
+  let child = null, stopped = false, buf = '';
+  function spawnIt() {
+    if (stopped) return;
+    child = spawn('/usr/bin/osascript', ['-l', 'JavaScript', scriptPath('mac-dock.js'), String(process.pid)]);
+    buf = '';
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (d) => {
+      buf += d;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        try {
+          const m = JSON.parse(line);
+          if (Array.isArray(m.r) && m.r.length === 4) onUpdate({ rect: m.r });
+          else if (m.e) onUpdate({ error: String(m.e) });
+        } catch (e) { /* ignore partial lines */ }
+      }
+    });
+    child.stderr.on('data', (d) => console.error('[dock]', String(d).trim()));
+    child.on('exit', () => { child = null; if (!stopped) setTimeout(spawnIt, 2000); });
+  }
+  spawnIt();
+  // The JXA bridge leaks a little memory per poll, so recycle the helper now and then.
+  const recycle = setInterval(() => { if (child) child.kill(); }, 10 * 60 * 1000);
+  return { stop() { stopped = true; clearInterval(recycle); if (child) child.kill(); } };
+}
+
+module.exports = { startTracker, startDockTracker, readMacDockInfo, dockSlots };
