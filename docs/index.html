@@ -4,8 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Desktop Snow</title>
-<meta name="claude:search" content="Download page for Desktop Snow, a Mac and Windows app that makes snow fall over the desktop, pile up on windows and the Dock, with pixel-art gnomes shoveling and a twinkling garland. Visitors pick the Mac build for Apple Silicon or Intel and follow the install steps. Night-blue winter poster style with live falling snow, in Ukrainian and English.">
-<meta name="description" content="Desktop Snow: сніг на робочому столі, замети на вікнах і Dock, гноми з лопатами та гірлянда. Для macOS, скоро для Windows.">
+<meta name="claude:search" content="Download page for Desktop Snow, a Mac and Windows app that makes snow fall over the desktop, pile up on windows and the Dock, with pixel-art gnomes shoveling and a twinkling garland. Visitors pick the Mac build (Apple Silicon or Intel, .dmg) or the Windows build (.zip) and follow the install steps. Night-blue winter poster style with live falling snow, in Ukrainian and English.">
+<meta name="description" content="Desktop Snow: сніг на робочому столі, замети на вікнах і Dock, гноми з лопатами та гірлянда. Безкоштовно для macOS і Windows.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Desktop Snow: зима на робочому столі">
+<meta property="og:description" content="Сніг падає поверх програм, лягає на вікна й Dock, а піксельні гноми розчищають замети. Для Mac і Windows.">
+<meta property="og:image" content="https://shveddan14.github.io/snowdesktop/screenshot.png">
+<meta property="og:url" content="https://shveddan14.github.io/snowdesktop/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://shveddan14.github.io/snowdesktop/">
 <link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -91,7 +98,7 @@ details[open] summary::after{content:"–"}
 details p{color:var(--mute);padding-bottom:18px}
 footer{position:relative;margin-top:40px;padding:56px 0 36px;background:var(--snow);color:#3A4B78;text-align:center;font-size:15px}
 footer::before{content:"";position:absolute;left:0;right:0;top:-22px;height:24px;background:radial-gradient(28px 22px at 28px 24px,var(--snow) 98%,transparent) 0 0/56px 24px repeat-x}
-footer a{color:#1F3A8A}
+footer a{color:#1F3A8A;display:inline-block;padding:6px 4px}
 #fgnome{position:absolute;top:-30px;left:0;width:32px;height:32px;image-rendering:pixelated}
 @media(max-width:860px){.dl,.feat{grid-template-columns:minmax(0,1fr)}.feat{gap:26px}}
 @media(max-width:600px){nav{display:none}.stage{aspect-ratio:4/5}.btn{width:100%;justify-content:center}.steps li{grid-template-columns:1fr}.steps li::before{grid-row:auto}.code pre{padding-right:16px;padding-top:56px}}
@@ -120,11 +127,11 @@ footer a{color:#1F3A8A}
     <h1 data-t="h1">Зима просто на вашому робочому столі</h1>
     <p class="lead" data-t="lead">Сніжинки падають поверх усіх програм, лягають заметами на вікна й Dock, а маленькі гноми з лопатами розчищають сніг. Угорі світиться гірлянда.</p>
     <div class="cta">
-      <a class="btn gold" href="https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-mac-AppleSilicon.dmg" download>
-        <svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path fill="currentColor" d="M18.2 13.8c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.7 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM15.2 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg>
-        <span><span data-t="bMac">Завантажити для Mac</span><small data-t="bMacS">Apple Silicon (M1–M4) · 115 МБ</small></span>
+      <a class="btn gold" id="heroBtn" href="https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-mac-AppleSilicon.dmg" download>
+        <svg id="heroIc" width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path fill="currentColor" d="M18.2 13.8c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.7 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM15.2 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg>
+        <span><span data-t="bMac" id="heroT">Завантажити для Mac</span><small data-t="bMacS" id="heroS">Apple Silicon (M1–M4) · 115 МБ</small></span>
       </a>
-      <a class="btn" href="#download"><span><span data-t="bOther">Інші версії</span><small data-t="bOtherS">Mac з Intel · Windows</small></span></a>
+      <a class="btn" href="#download"><span><span data-t="bOther">Інші версії</span><small data-t="bOtherS" id="heroOtherS">Mac з Intel · Windows</small></span></a>
     </div>
     <p class="meta" data-t="meta">Версія 1.0.7 · інтерфейс українською та англійською</p>
     <div class="stage"><canvas id="scene" role="img" aria-label="Сніг падає на вікна й Dock, гноми розчищають замети"></canvas></div>
@@ -140,20 +147,20 @@ footer a{color:#1F3A8A}
       <div class="card">
         <div class="os"><svg width="28" height="32" viewBox="0 0 22 26" aria-hidden="true"><path fill="#F4C35A" d="M18.2 13.8c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.7 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM15.2 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg><div><h3>Mac · Apple Silicon</h3><span>M1, M2, M3, M4</span></div></div>
         <p data-t="dAS">Для більшості Mac, випущених після 2020 року.</p>
-        <a class="btn gold" href="https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-mac-AppleSilicon.dmg" download><span data-t="dlDmg">Завантажити .dmg</span>&nbsp;<small>115 МБ</small></a>
+        <a class="btn gold" href="https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-mac-AppleSilicon.dmg" download><span data-t="dlDmg">Завантажити .dmg</span>&nbsp;<small data-t="szAS">115 МБ</small></a>
       </div>
       <div class="card">
         <div class="os"><svg width="28" height="32" viewBox="0 0 22 26" aria-hidden="true"><path fill="#A9B5D6" d="M18.2 13.8c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.7 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM15.2 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg><div><h3>Mac · Intel</h3><span data-t="intelS">Процесор Intel Core</span></div></div>
         <p data-t="dIn">Для старіших Mac з процесором Intel.</p>
-        <a class="btn" href="https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-mac-Intel.dmg" download><span data-t="dlDmg">Завантажити .dmg</span>&nbsp;<small>120 МБ</small></a>
+        <a class="btn" href="https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-mac-Intel.dmg" download><span data-t="dlDmg">Завантажити .dmg</span>&nbsp;<small data-t="szIn">121 МБ</small></a>
       </div>
       <div class="card">
         <div class="os"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4C8DF6" d="M1 3.5 10 2.3v8.9H1zM11 2.1 23 .5v10.7H11zM1 12.2h9v9L1 20zM11 12.2h12v10.9l-12-1.6z"/></svg><div><h3>Windows</h3><span>Windows 10, 11</span></div></div>
         <p data-t="dWin">Для Windows 10 і 11 (64-біт). Розпакуйте архів і запустіть Desktop Snow.exe.</p>
-        <a class="btn" href="https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-windows.zip" download><span data-t="dlZip">Завантажити .zip</span>&nbsp;<small>152 МБ</small></a>
+        <a class="btn" href="https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-windows.zip" download><span data-t="dlZip">Завантажити .zip</span>&nbsp;<small data-t="szWin">155 МБ</small></a>
       </div>
     </div>
-    <p class="chip" data-t="chip">Не знаєте, який у вас Mac? Відкрийте меню Apple  → «Про цей Mac». Якщо в рядку «Чип» написано Apple M1, M2, M3 чи M4, беріть Apple Silicon. Якщо «Процесор Intel», беріть Intel.</p>
+    <p class="chip" data-t="chip">Не знаєте, який у вас Mac? Відкрийте меню Apple → «Про цей Mac». Якщо в рядку «Чип» написано Apple M1, M2, M3 чи M4, беріть Apple Silicon. Якщо «Процесор» Intel, беріть Intel.</p>
   </div>
 </section>
 
@@ -217,12 +224,12 @@ const T = {
   lead:'Сніжинки падають поверх усіх програм, лягають заметами на вікна й Dock, а маленькі гноми з лопатами розчищають сніг. Угорі світиться гірлянда.',
   bMac:'Завантажити для Mac',bMacS:'Apple Silicon (M1–M4) · 115 МБ',bOther:'Інші версії',bOtherS:'Mac з Intel · Windows',
   meta:'Версія 1.0.7 · інтерфейс українською та англійською',
-  kDl:'Завантаження',hDl:"Оберіть свій комп'ютер",dAS:'Для більшості Mac, випущених після 2020 року.',dlZip:'Завантажити .zip',dlDmg:'Завантажити .dmg',
+  kDl:'Завантаження',hDl:"Оберіть свій комп'ютер",dAS:'Для більшості Mac, випущених після 2020 року.',dlZip:'Завантажити .zip',dlDmg:'Завантажити .dmg',szAS:'115 МБ',szIn:'121 МБ',szWin:'155 МБ',bWin:'Завантажити для Windows',bWinS:'Windows 10, 11 · 155 МБ',bOtherM:'Mac з Apple Silicon · Intel',
   intelS:'Процесор Intel Core',dIn:'Для старіших Mac з процесором Intel.',dWin:'Для Windows 10 і 11 (64-біт). Розпакуйте архів і запустіть Desktop Snow.exe.',soon:'Незабаром',
   kWin:'Встановлення на Windows',w1:'Завантажте й розпакуйте',w1p:'Завантажте архів для Windows вище, натисніть на ньому правою кнопкою → «Видобути все» і перенесіть папку Desktop Snow, куди зручно, наприклад у «Документи».',w2:'Запустіть Desktop Snow.exe',w2p:'Якщо Windows покаже «Windows захистив ваш ПК», натисніть «Докладніше» → «Усе одно запустити». Так буває з програмами без платного сертифіката.',w3:'Сніжинка біля годинника',w3p:"Відкриється вікно налаштувань, а біля годинника з'явиться сніжинка (якщо її не видно, натисніть стрілку ^). Клацніть по ній, щоб відкрити налаштування, або правою кнопкою, щоб поставити паузу чи вийти.",
   chip:'Не знаєте, який у вас Mac? Відкрийте меню Apple → «Про цей Mac». Якщо в рядку «Чип» написано Apple M1, M2, M3 чи M4, беріть Apple Silicon. Якщо «Процесор» Intel, беріть Intel.',
   kFeat:'Що вміє програма',hFeat:'Маленьке зимове диво поверх ваших програм',
-  cap:'Справжній знімок екрана: замети на вікнах, гноми, гірлянда й сніг унизу екрана.',
+  cap:'Справжній знімок екрана: замети на вікнах, гноми, гірлянда й сніг на Dock.',
   kInst:'Встановлення на Mac',hInst:'Чотири кроки, і можна милуватися снігом',
   s1:'Завантажте й відкрийте .dmg',s1p:'Оберіть версію для свого Mac вище й двічі клацніть завантажений .dmg. Відкриється зимове вікно з Desktop Snow і папкою «Програми».',
   s2:'Перетягніть у «Програми»',s2p:'У цьому вікні перетягніть сніжинку Desktop Snow на папку «Програми» (Applications). Після цього вікно можна закрити, а диск Desktop Snow на робочому столі вилучити.',
@@ -241,8 +248,8 @@ const T = {
    ['gear','Налаштування на смак','Кількість, розмір і швидкість сніжинок, вітер, форма, гноми, гірлянда, автозапуск. Українською чи англійською.']],
   faq:[
    ['Навіщо команда в «Терміналі»?','Desktop Snow поки що не підписаний платним сертифікатом розробника Apple, тому macOS ставить на завантажену програму позначку карантину й не відкриває її. Команда знімає цю позначку. Робити це треба лише один раз після встановлення.'],
-   ['Як вимкнути сніг або вийти?','Натисніть сніжинку в рядку меню вгорі екрана. Там можна вимкнути снігопад, поставити паузу на годину, струсити сніг з вікон, відкрити налаштування або вийти з програми.'],
-   ['Чи сповільнить це мій Mac?','Сніг малюється в одному прозорому шарі поверх екрана. Якщо хочеться ще легше, зменште кількість сніжинок у налаштуваннях.'],
+   ['Як вимкнути сніг або вийти?','На Mac натисніть сніжинку в рядку меню вгорі екрана, на Windows — сніжинку біля годинника (правою кнопкою). Там можна вимкнути снігопад, поставити паузу на годину, струсити сніг з вікон, відкрити налаштування або вийти з програми.'],
+   ['Чи сповільнить це мій комп\'ютер?','Сніг малюється в одному прозорому шарі поверх екрана. Якщо хочеться ще легше, зменште кількість сніжинок у налаштуваннях.'],
    ['Що з програмами на весь екран?','Коли програма займає весь екран, сніг, замети й гноми ховаються, щоб не заважати. Гірлянда лишається. Це можна змінити в налаштуваннях.'],
    ['Windows пише «Windows захистив ваш ПК». Що робити?','Програма поки що не підписана платним сертифікатом, тому Windows попереджає про неї. Натисніть «Докладніше» → «Усе одно запустити». Це потрібно лише під час першого запуску.']]},
  en:{name:'Desktop Snow',nDl:'Download',nFeat:'Features',nInst:'Install',nFaq:'FAQ',
@@ -250,7 +257,7 @@ const T = {
   lead:'Snowflakes fall over every app, pile up on your windows and the Dock, and tiny gnomes with shovels clear the drifts. A garland twinkles along the top.',
   bMac:'Download for Mac',bMacS:'Apple Silicon (M1–M4) · 115 MB',bOther:'Other versions',bOtherS:'Intel Mac · Windows',
   meta:'Version 1.0.7 · English and Ukrainian interface',
-  kDl:'Download',hDl:'Pick your computer',dAS:'For most Macs made after 2020.',dlZip:'Download .zip',dlDmg:'Download .dmg',
+  kDl:'Download',hDl:'Pick your computer',dAS:'For most Macs made after 2020.',dlZip:'Download .zip',dlDmg:'Download .dmg',szAS:'115 MB',szIn:'121 MB',szWin:'155 MB',bWin:'Download for Windows',bWinS:'Windows 10, 11 · 155 MB',bOtherM:'Apple Silicon Mac · Intel Mac',
   intelS:'Intel Core processor',dIn:'For older Macs with an Intel processor.',dWin:'For Windows 10 and 11 (64-bit). Unzip it and run Desktop Snow.exe.',soon:'Coming soon',
   kWin:'Installing on Windows',w1:'Download and unzip',w1p:'Download the Windows archive above, right-click it → Extract All, and move the Desktop Snow folder somewhere handy, like Documents.',w2:'Run Desktop Snow.exe',w2p:'If Windows says “Windows protected your PC”, click More info → Run anyway. This happens with apps that don’t have a paid certificate.',w3:'A snowflake by the clock',w3p:'The settings window opens and a snowflake appears by the clock (if you don’t see it, click the ^ arrow). Click it to open settings, or right-click to pause or quit.',
   chip:'Not sure which Mac you have? Open the Apple menu → About This Mac. If the Chip line says Apple M1, M2, M3 or M4, take Apple Silicon. If it says Processor … Intel, take Intel.',
@@ -274,8 +281,8 @@ const T = {
    ['gear','Make it yours','Flake amount, size and speed, wind, shape, gnomes, garland, start at login. In English or Ukrainian.']],
   faq:[
    ['Why the Terminal command?','Desktop Snow isn’t signed with a paid Apple developer certificate yet, so macOS quarantines the downloaded app and refuses to open it. The command clears that flag. You only do this once after installing.'],
-   ['How do I turn the snow off or quit?','Click the snowflake in the menu bar at the top of the screen. From there you can switch the snowfall off, pause it for an hour, shake snow off windows, open settings or quit.'],
-   ['Will it slow my Mac down?','The snow is drawn in a single transparent layer over the screen. For an even lighter touch, lower the flake amount in settings.'],
+   ['How do I turn the snow off or quit?','On a Mac, click the snowflake in the menu bar at the top of the screen; on Windows, right-click the snowflake by the clock. From there you can switch the snowfall off, pause it for an hour, shake snow off windows, open settings or quit.'],
+   ['Will it slow my computer down?','The snow is drawn in a single transparent layer over the screen. For an even lighter touch, lower the flake amount in settings.'],
    ['What about full-screen apps?','When an app fills the whole screen, the snow, drifts and gnomes hide so they don’t get in the way. The garland stays. You can change this in settings.'],
    ['Windows says “Windows protected your PC”. What now?','The app isn’t signed with a paid certificate yet, so Windows warns about it. Click More info → Run anyway. You only need to do this the first time.']]}
 };
@@ -299,6 +306,11 @@ function sprite(map,col,sc,flip){const c=document.createElement('canvas');c.widt
 const SPR=VAR.map(v=>{const c=Object.assign({},BASE,v);const o={};for(const f of[0,1])o[f]={a:sprite(WA,c,2,f),b:sprite(WB,c,2,f),d:sprite(DG,c,2,f)};return o});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// ---- Windows visitors get the Windows build as the main button ----
+const isWin=/^Win|Windows/i.test(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||'');
+if(isWin){const hb=document.getElementById('heroBtn');hb.href='https://github.com/shveddan14/snowdesktop/releases/latest/download/DesktopSnow-windows.zip';
+ document.getElementById('heroIc').outerHTML='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 3.5 10 2.3v8.9H1zM11 2.1 23 .5v10.7H11zM1 12.2h9v9L1 20zM11 12.2h12v10.9l-12-1.6z"/></svg>'}
+
 // ---- language ----
 let lang='uk';
 try{lang=localStorage.getItem('ds-lang')||(/^(uk|ru)/i.test(navigator.language||'')?'uk':(navigator.language?'en':'uk'))}catch(e){}
@@ -310,6 +322,7 @@ function apply(l){
  document.getElementById('featList').innerHTML=t.feat.map(f=>`<div><span class="ic" aria-hidden="true">${ICON[f[0]]}</span><h3>${esc(f[1])}</h3><p>${esc(f[2])}</p></div>`).join('');
  document.getElementById('faqList').innerHTML=t.faq.map(f=>`<details><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('');
  const gi=document.querySelector('.gi');if(gi)gi.getContext('2d').drawImage(SPR[1][0].a,0,0);
+ if(isWin){document.getElementById('heroT').textContent=t.bWin;document.getElementById('heroS').textContent=t.bWinS;document.getElementById('heroOtherS').textContent=t.bOtherM}
  try{localStorage.setItem('ds-lang',lang)}catch(e){}
 }
 document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.lang)));
