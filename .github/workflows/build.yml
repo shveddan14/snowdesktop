@@ -20,7 +20,9 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-latest
+    # Intel Mac runner: the Apple Silicon (macos-latest) queue on GitHub is often full.
+    # It still builds both the Apple Silicon and the Intel app.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
