@@ -10,6 +10,11 @@
   const GROUND_MAX = 22;         // max snow height on the Windows taskbar
   const DOCK_MAX = 14;           // max snow height on the Mac Dock
   const GRAVITY = 900;
+  // Power saving: snow falls slowly, so 30 frames a second look as smooth as 60/120,
+  // and drawing at 1x (scaled up by the compositor) needs 4x fewer pixels on Retina screens.
+  const FPS = 30;
+  const FPS_GARLAND = 8;         // only the garland is visible (over full-screen apps)
+  const RENDER_SCALE = 1;
 
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
@@ -20,7 +25,7 @@
   let flakes = [], chunks = [], gnomes = [], drifts = [];
   let pendingWindows = null;
   let dockTarget = null;      // where the Dock pile is heading (real Dock bar)
-  let running = false, lastT = 0, time = 0;
+  let running = false, lastT = 0, time = 0, loopTimer = null;
   let covered = false; // the front window fills this screen (maximized or full screen)
   let gnomeSprites = null, flakeSprites = null, bulbSprites = null;
 
@@ -84,7 +89,7 @@
 
   // ---------- geometry ----------
   function resize() {
-    dpr = window.devicePixelRatio || 1;
+    dpr = Math.min(window.devicePixelRatio || 1, RENDER_SCALE);
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = Math.round(W * dpr);
@@ -601,9 +606,11 @@
     }
   }
 
-  function frame(now) {
+  function frame() {
+    loopTimer = null;
     if (!running) return;
-    const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - lastT) / 1000 || 1 / FPS);
     lastT = now;
     time += dt;
     const snowHidden = covered && settings.hideFullscreen;
@@ -623,18 +630,23 @@
     }
     // The garland stays even over full-screen apps.
     if (settings.garland) drawGarland();
-    requestAnimationFrame(frame);
+    // A timer instead of requestAnimationFrame: the renderer and GPU wake up only
+    // when a frame is drawn, not on every refresh of a 60-120 Hz screen.
+    const interval = 1000 / (snowHidden ? FPS_GARLAND : FPS);
+    const spent = performance.now() - now;
+    loopTimer = setTimeout(frame, Math.max(4, interval - spent));
   }
 
   function start() {
     if (running) return;
     running = true;
     lastT = performance.now();
-    requestAnimationFrame(frame);
+    loopTimer = setTimeout(frame, 0);
   }
 
   function stop() {
     running = false;
+    if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
     ctx.clearRect(0, 0, W, H);
   }
 

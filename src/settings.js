@@ -147,11 +147,13 @@
     }
   }
 
+  // 30 frames a second is plenty for the preview (power saving on 120 Hz screens).
   function loop(now) {
+    requestAnimationFrame(loop);
+    if (now - last < 1000 / 31) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now; time += dt;
     if (s) { drawGarland(); drawPreview(dt); }
-    requestAnimationFrame(loop);
   }
 
   window.snow.on('settings', (next) => { s = Object.assign({}, next); render(); });
