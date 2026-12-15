@@ -1,10 +1,25 @@
-// After packing for Windows, put our icon and version info into the .exe.
-// Pure JS (resedit), so no Wine is needed when building on macOS or Linux.
+// Runs after electron-builder packs the app, before the .dmg is made.
+// Mac: ad-hoc sign the whole bundle (we have no Apple certificate), so the app
+//   isn't reported as "damaged" and users only need to clear the quarantine flag.
+// Windows: put our icon and version info into the .exe. Pure JS (resedit),
+//   so no Wine is needed when building on macOS or Linux.
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 exports.default = async function (context) {
-  if (context.electronPlatformName !== 'win32') return;
+  if (context.electronPlatformName === 'darwin') return signMacAdHoc(context);
+  if (context.electronPlatformName === 'win32') return embedWinResources(context);
+};
+
+function signMacAdHoc(context) {
+  if (process.platform !== 'darwin') return; // codesign only exists on macOS
+  const app = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
+  execFileSync('codesign', ['--force', '--deep', '--sign', '-', app], { stdio: 'inherit' });
+  execFileSync('codesign', ['--verify', '--deep', '--strict', app], { stdio: 'inherit' });
+}
+
+async function embedWinResources(context) {
   const ResEdit = await import('resedit');
   const R = ResEdit.default || ResEdit;
   const info = context.packager.appInfo;
@@ -33,4 +48,4 @@ exports.default = async function (context) {
   vi.outputToResourceEntries(res.entries);
   res.outputResource(exe);
   fs.writeFileSync(exePath, Buffer.from(exe.generate()));
-};
+}

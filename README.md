@@ -6,17 +6,17 @@
 
 ## Встановлення на Mac
 
-1. Завантажте архів для свого Mac:
-   - `DesktopSnow-mac-AppleSilicon.zip` для Mac на M1, M2, M3, M4 (більшість Mac після 2020 року);
-   - `DesktopSnow-mac-Intel.zip` для старіших Mac на Intel.
+1. Завантажте образ диска для свого Mac:
+   - `DesktopSnow-mac-AppleSilicon.dmg` для Mac на M1, M2, M3, M4 (більшість Mac після 2020 року);
+   - `DesktopSnow-mac-Intel.dmg` для старіших Mac на Intel.
    Тип процесора видно в меню Apple → «Про цей Mac» (рядок «Чип» або «Процесор»).
-2. Розпакуйте архів і перетягніть **Desktop Snow.app** у папку «Програми».
+   (У релізі також лежать .zip з тією ж програмою, якщо .dmg з якоїсь причини не підходить.)
+2. Відкрийте .dmg і у вікні перетягніть **Desktop Snow** на папку «Програми».
 3. Програма ще не підписана сертифікатом Apple, тому один раз відкрийте «Термінал»
-   і виконайте дві команди:
+   і зніміть позначку карантину:
 
    ```
    xattr -cr "/Applications/Desktop Snow.app"
-   codesign --force --deep -s - "/Applications/Desktop Snow.app"
    ```
 
 4. Відкрийте Desktop Snow із «Програм». Під час першого запуску з'явиться вікно
@@ -47,8 +47,9 @@
 ```
 npm install
 npm start            # запуск з коду
-npm run dist:mac     # збірка для macOS
-npm run dist:win     # збірка для Windows (папка dist/win-unpacked, іконку вбудовує scripts/win-resources.js без Wine)
+npm run dist:mac     # збірка для macOS (папки з .app)
+npm run dist:mac-dmg # .dmg для Apple Silicon та Intel (лише на macOS)
+npm run dist:win     # збірка для Windows (папка dist/win-unpacked, іконку вбудовує scripts/after-pack.js без Wine)
 ```
 
 Як це влаштовано:
@@ -66,3 +67,13 @@ npm run dist:win     # збірка для Windows (папка dist/win-unpacked
 ## Сайт
 
 Сторінка завантаження лежить у `docs/` і публікується через GitHub Pages. Архіви для Mac додаються до релізу на GitHub.
+
+### Збірки й релізи
+
+`.github/workflows/build.yml` збирає все на GitHub Actions: `.dmg` і `.zip` для Mac (macOS-раннер,
+програма підписується ad-hoc у `scripts/after-pack.js`) і `.zip` для Windows. Для pull request файли
+лежать в артефактах запуску. Коли в GitHub публікується реліз, ті самі файли самі додаються до нього,
+тож посилання `releases/latest/download/...` на сайті працюють без ручного завантаження.
+
+Фон вікна .dmg (`build/background.png` і `background@2x.png`) малює
+`scripts/make_dmg_background.py` (шрифти Comfortaa і Nunito з google/fonts).

@@ -1,12 +1,13 @@
 {
   "name": "desktop-snow",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Falling snow, snowy windows and gnomes with shovels on your desktop",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "dist:mac": "electron-builder --mac",
-    "dist:win": "electron-builder --win"
+    "dist:win": "electron-builder --win",
+    "dist:mac-dmg": "electron-builder --mac dmg --arm64 --x64"
   },
   "author": "Desktop Snow",
   "license": "MIT",
@@ -49,6 +50,30 @@
       },
       "identity": null
     },
+    "dmg": {
+      "title": "Desktop Snow",
+      "artifactName": "DesktopSnow-mac-${arch}.${ext}",
+      "background": "build/background.png",
+      "iconSize": 128,
+      "iconTextSize": 13,
+      "window": {
+        "width": 640,
+        "height": 420
+      },
+      "contents": [
+        {
+          "x": 170,
+          "y": 200,
+          "type": "file"
+        },
+        {
+          "x": 470,
+          "y": 200,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
     "win": {
       "icon": "build/icon.ico",
       "target": [
@@ -67,6 +92,6 @@
       "perMachine": false
     },
     "publish": null,
-    "afterPack": "scripts/win-resources.js"
+    "afterPack": "scripts/after-pack.js"
   }
 }
