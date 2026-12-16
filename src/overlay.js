@@ -3,6 +3,10 @@
  * - ledge snow moves with its window; dragging a window fast shakes the snow off
  * - pixel gnomes with shovels walk along the ledges and dig
  * - a twinkling garland hangs across the top of the screen
+ * - flakes dodge the mouse; click a snowdrift to throw a snowball, click a gnome to pet it
+ * - gnomes build snowmen, throw snowballs at each other and nap
+ * - a snowman slowly grows from the snow that piles up on the Dock / taskbar and windows
+ * - a New Year countdown in December and fireworks at midnight
  */
 (function () {
   const COL = 4;                 // width of one snow column, px
@@ -27,7 +31,12 @@
   let dockTarget = null;      // where the Dock pile is heading (real Dock bar)
   let running = false, lastT = 0, time = 0, loopTimer = null;
   let covered = false; // the front window fills this screen (maximized or full screen)
-  let gnomeSprites = null, flakeSprites = null, bulbSprites = null;
+  let gnomeSprites = null, flakeSprites = null, bulbSprites = null, heartSprite = null;
+  let cursor = null, hot = false;   // mouse position on this screen (null = elsewhere)
+  let hearts = [];
+  let ny = null;                     // New Year countdown + fireworks
+  const sound = window.SnowSound;
+  const REPEL = 90;                  // flakes keep this far from the mouse, px
 
   const rand = (a, b) => a + Math.random() * (b - a);
   function hash(str, k) {
@@ -85,6 +94,18 @@
       g.fill();
       return c;
     });
+  }
+
+  function makeHeartSprite() {
+    const rows = ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'];
+    const c = document.createElement('canvas');
+    c.width = 14; c.height = 12;
+    const g = c.getContext('2d');
+    g.fillStyle = '#E2574C';
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === 'R') g.fillRect(x * 2, y * 2, 2, 2); });
+    g.fillStyle = '#FFB3AC';
+    g.fillRect(2, 2, 2, 2);
+    return c;
   }
 
   // ---------- geometry ----------
@@ -188,6 +209,7 @@
   }
 
   function dropLedgeSnow(l, keep) {
+    if (keep < 0.5) crumbleSnowman(l);
     for (let c = 0; c < l.cols.length; c += 2) {
       const h = l.cols[c];
       if (h > 1.5 && l.vis[c] && chunks.length < 600) {
@@ -295,11 +317,95 @@
   function deposit(l, x, amount) {
     if (l.max <= 0) return;
     const c = Math.floor((x - l.x) / COL);
+    let over = 0;
     const add = (i, a) => {
       if (i < 0 || i >= l.cols.length || !l.vis[i]) return;
-      l.cols[i] = Math.min(l.max, l.cols[i] + a);
+      const v = l.cols[i] + a;
+      if (v > l.max) over += v - l.max;
+      l.cols[i] = Math.min(l.max, v);
     };
     add(c, amount); add(c - 1, amount * 0.5); add(c + 1, amount * 0.5); add(c - 2, amount * 0.25); add(c + 2, amount * 0.25);
+    // Snow that no longer fits on a full drift slowly rolls into a snowman.
+    if (over > 0) growSnowman(l, over * 0.00012);
+  }
+
+  // ---------- snowman ----------
+  function snowmanAllowed(l) {
+    return settings.snowman && l.max > 0 && ledgeActive(l) && (l.kind === 'ground' || l.w >= 300);
+  }
+
+  function growSnowman(l, amount) {
+    if (!snowmanAllowed(l)) return;
+    if (!l.snowman) {
+      const scale = l.id === 'ground-dock' ? 0.85 : (l.kind === 'ground' ? 1 : Math.max(0.7, Math.min(1.1, l.w / 450)));
+      // Away from the window buttons (left on Mac, right on Windows) and the Dock's middle.
+      const rel = l.kind === 'ground' ? l.w * (l.id === 'ground-dock' ? 0.93 : 0.88) : l.w * (platform === 'win32' ? 0.3 : 0.72);
+      l.snowman = { rel, mass: 0, scale };
+    }
+    l.snowman.mass = Math.min(1, l.snowman.mass + amount);
+  }
+
+  function crumbleSnowman(l) {
+    const sm = l.snowman;
+    if (!sm) return;
+    l.snowman = null;
+    const n = Math.round(4 + sm.mass * 14);
+    for (let i = 0; i < n && chunks.length < 600; i++) {
+      chunks.push({ x: l.x + sm.rel + rand(-10, 10) * sm.scale, y: l.y - rand(4, 40) * sm.mass * sm.scale, vx: rand(-60, 60), vy: rand(-120, 0), r: rand(1.5, 3.5), ball: false });
+    }
+  }
+
+  function snowmanBase(l) {
+    const c = Math.max(0, Math.min(l.cols.length - 1, Math.floor(l.snowman.rel / COL)));
+    return l.y - l.cols[c] * 0.6;
+  }
+
+  function ball(x, y, r) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#F7FAFF'; ctx.fill();
+    ctx.strokeStyle = 'rgba(110,130,165,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + r * 0.25, y + r * 0.2, r * 0.8, -0.2, Math.PI * 0.9);
+    ctx.strokeStyle = 'rgba(180,200,230,0.8)'; ctx.lineWidth = Math.max(1, r * 0.3); ctx.stroke();
+  }
+
+  function drawSnowman(l) {
+    const sm = l.snowman;
+    if (!sm || sm.mass < 0.02 || !ledgeActive(l)) return;
+    const k = sm.scale, m = sm.mass;
+    const x = l.x + sm.rel, base = snowmanBase(l);
+    const r1 = (m < 0.34 ? 3 + (m / 0.34) * 10 : 13) * k;
+    const r2 = m < 0.34 ? 0 : (m < 0.67 ? 2 + ((m - 0.34) / 0.33) * 7.5 : 9.5) * k;
+    const r3 = m < 0.67 ? 0 : (2 + Math.min(1, (m - 0.67) / 0.25) * 5) * k;
+    const y1 = base - r1 + 1, y2 = y1 - r1 - r2 + 3 * k, y3 = y2 - r2 - r3 + 2 * k;
+    if (m >= 0.95) {
+      // stick arms
+      ctx.strokeStyle = '#6B4424'; ctx.lineWidth = Math.max(1, 1.5 * k);
+      ctx.beginPath();
+      ctx.moveTo(x - r2 * 0.8, y2); ctx.lineTo(x - r2 - 8 * k, y2 - 6 * k); ctx.lineTo(x - r2 - 11 * k, y2 - 5 * k);
+      ctx.moveTo(x + r2 * 0.8, y2); ctx.lineTo(x + r2 + 8 * k, y2 - 7 * k); ctx.moveTo(x + r2 + 5 * k, y2 - 5 * k); ctx.lineTo(x + r2 + 7 * k, y2 - 10 * k);
+      ctx.stroke();
+    }
+    ball(x, y1, r1);
+    if (r2) ball(x, y2, r2);
+    if (r3) ball(x, y3, r3);
+    if (m >= 0.85) {
+      ctx.fillStyle = '#1A1A1A';
+      ctx.fillRect(Math.round(x - 2.5 * k), Math.round(y3 - 1.5 * k), 2, 2);
+      ctx.fillRect(Math.round(x + 1 * k), Math.round(y3 - 1.5 * k), 2, 2);
+      ctx.fillRect(Math.round(x - 1), Math.round(y2 - 3 * k), 2, 2);
+      ctx.fillRect(Math.round(x - 1), Math.round(y2 + 2 * k), 2, 2);
+      ctx.fillStyle = '#E8822E';
+      ctx.beginPath(); ctx.moveTo(x, y3); ctx.lineTo(x + 7 * k, y3 + 1.5 * k); ctx.lineTo(x, y3 + 2.5 * k); ctx.closePath(); ctx.fill();
+    }
+    if (m >= 1) {
+      // scarf and a little top hat
+      ctx.fillStyle = '#C8413B';
+      ctx.fillRect(x - r3, y3 + r3 - 2 * k, r3 * 2, 3 * k);
+      ctx.fillRect(x + r3 * 0.3, y3 + r3, 3 * k, 6 * k);
+      ctx.fillStyle = '#1F2433';
+      ctx.fillRect(x - r3 - 1.5 * k, y3 - r3 + 1, r3 * 2 + 3 * k, 2 * k);
+      ctx.fillRect(x - r3 * 0.7, y3 - r3 - 5 * k, r3 * 1.4, 6 * k);
+    }
   }
 
   function settle(l) {
@@ -327,10 +433,19 @@
     const speed = 0.5 + settings.speed * 0.25;
     const size = 0.6 + settings.size * 0.25;
     const wind = settings.wind * 18;
+    const cx = cursor && settings.mouse ? cursor.x : -1e4, cy = cursor ? cursor.y : -1e4;
     for (const f of flakes) {
       const py = f.y;
       f.x += (wind + Math.sin(time * f.sway + f.ph) * 12) * dt;
       f.y += f.vy * speed * dt;
+      const dx = f.x - cx, dy = f.y - cy;
+      if (dx > -REPEL && dx < REPEL && dy > -REPEL && dy < REPEL) {
+        const d = Math.sqrt(dx * dx + dy * dy) || 1;
+        if (d < REPEL) {
+          const push = (1 - d / REPEL) * 320 * dt;
+          f.x += (dx / d) * push; f.y += (dy / d) * push * 0.7;
+        }
+      }
       if (f.x < -50) f.x = W + 40; else if (f.x > W + 50) f.x = -40;
       const hit = surfaceAt(f.x, py, f.y, false);
       if (hit) {
@@ -342,6 +457,13 @@
     }
   }
 
+  function splat(x, y) {
+    for (let k = 0; k < 9 && chunks.length < 600; k++) {
+      chunks.push({ x, y, vx: rand(-90, 90), vy: rand(-160, -20), r: rand(0.8, 1.8), ball: false });
+    }
+    sound.play('splat');
+  }
+
   function updateChunks(dt) {
     for (let i = chunks.length - 1; i >= 0; i--) {
       const p = chunks[i];
@@ -349,10 +471,33 @@
       p.vy += GRAVITY * 0.7 * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (p.at) {
+        // a thrown snowball: did it reach the gnome (or the spot) it was aimed at?
+        p.age = (p.age || 0) + dt;
+        const g = p.at.g;
+        const tx = g ? g.x : p.at.x, ty = g ? g.y - 18 : p.at.y;
+        if (Math.abs(p.x - tx) < 12 && Math.abs(p.y - ty) < (g ? 22 : 14)) {
+          chunks.splice(i, 1);
+          splat(p.x, p.y);
+          if (g && g.mode !== 'fall') gnomeHit(g, p.from);
+          continue;
+        }
+        if (p.age < 0.25) continue; // leaving the drift it was scooped from
+      }
       const hit = p.vy > 0 ? surfaceAt(p.x, py, p.y, false) : null;
-      if (hit) { deposit(hit.l, p.x, p.r * 1.6); chunks.splice(i, 1); }
+      if (hit) { deposit(hit.l, p.x, p.r * 1.6); chunks.splice(i, 1); if (p.at) splat(p.x, p.y); }
       else if (p.y > H + 20 || p.x < -40 || p.x > W + 40) chunks.splice(i, 1);
     }
+  }
+
+  // A snowball from (x, y) that lands on a gnome or on a spot on the screen.
+  function throwBall(x, y, at, from) {
+    const tx = at.g ? at.g.x : at.x, ty = at.g ? at.g.y - 18 : at.y;
+    const dx = tx - x, dy = ty - y;
+    const T = Math.max(0.55, Math.min(1.3, Math.sqrt(dx * dx + dy * dy) / 380));
+    const g = GRAVITY * 0.7;
+    if (chunks.length < 600) chunks.push({ x, y, vx: dx / T, vy: (dy - 0.5 * g * T * T) / T, r: 3.2, ball: true, at, from });
+    sound.play('throw');
   }
 
   // ---------- gnomes ----------
@@ -372,17 +517,47 @@
     if (gnomes.length > n) gnomes.length = n;
   }
 
+  function pickTarget(g) {
+    let best = null, bd = 1e9;
+    for (const o of gnomes) {
+      if (o === g || o.mode === 'fall') continue;
+      const d = Math.abs(o.x - g.x) + Math.abs(o.y - g.y) * 0.5;
+      if (d > 50 && d < 560 && d < bd) { best = o; bd = d; }
+    }
+    return best;
+  }
+
+  function startToss(g, at) {
+    g.mode = 'toss'; g.at = at; g.thrown = false; g.timer = 0.8;
+    const tx = at.g ? at.g.x : at.x;
+    g.dir = tx < g.x ? -1 : 1;
+  }
+
+  // A snowball hit this gnome: it jumps, and may throw one back.
+  function gnomeHit(g, from) {
+    if (g.ledge == null) return;
+    g.mode = 'hit'; g.timer = 0.8;
+    g.revenge = from && Math.random() < 0.7 ? from : null;
+  }
+
+  function petGnome(g) {
+    if (g.ledge == null) return;
+    g.mode = 'happy'; g.timer = 1.6; g.anim = 0;
+    for (let k = 0; k < 4; k++) hearts.push({ x: g.x + rand(-8, 8), y: g.y - 44, vy: rand(-45, -30), age: -k * 0.18, life: 1.4 });
+    sound.play('pet');
+  }
+
   function updateGnomes(dt) {
     for (const g of gnomes) {
       g.anim += dt;
       if (g.mode === 'fall') {
         g.vy += GRAVITY * dt;
-        const ny = g.y + g.vy * dt;
-        const hit = g.vy > 0 ? surfaceAt(g.x, g.y, ny, true) : null;
+        const ny2 = g.y + g.vy * dt;
+        const hit = g.vy > 0 ? surfaceAt(g.x, g.y, ny2, true) : null;
         if (hit && hit.l.w >= 60) {
           g.ledge = hit.l.id; g.relX = g.x - hit.l.x; g.y = hit.y; g.vy = 0; g.mode = 'walk'; g.timer = rand(3, 8);
         } else {
-          g.y = ny;
+          g.y = ny2;
           if (g.y > H + 80) Object.assign(g, newGnome(g.v), { v: g.v });
         }
         continue;
@@ -390,19 +565,41 @@
       const l = ledges.get(g.ledge);
       if (!l) { g.mode = 'fall'; g.ledge = null; g.vy = 0; continue; }
       const n = l.cols.length;
+      const sm = l.snowman;
       g.timer -= dt;
-      if (g.mode === 'walk') {
-        g.relX += g.dir * 26 * dt;
-        const ahead = Math.floor((g.relX + g.dir * 12) / COL);
-        if (g.relX < 12 || g.relX > l.w - 12 || ahead < 0 || ahead >= n || !l.vis[ahead]) {
-          g.dir *= -1;
-          g.relX = Math.max(12, Math.min(l.w - 12, g.relX));
+      if (g.mode === 'walk' || g.mode === 'toSnow') {
+        let dir = g.dir;
+        if (g.mode === 'toSnow') {
+          if (!sm) { g.mode = 'walk'; }
+          else {
+            const side = g.relX < sm.rel ? -1 : 1;
+            const spot = sm.rel + side * (14 * sm.scale + 8);
+            if (Math.abs(spot - g.relX) < 2) { g.mode = 'pat'; g.timer = rand(3, 5); g.digT = 0; g.dir = -side; }
+            else { dir = g.dir = Math.sign(spot - g.relX); }
+          }
         }
-        if (g.timer <= 0) {
-          const c = Math.floor(g.relX / COL);
-          const front = Math.max(0, Math.min(n - 1, c + g.dir * 3));
-          if (l.cols[front] > 3) { g.mode = 'dig'; g.timer = rand(2, 3.5); g.digT = 0; }
-          else { g.mode = 'idle'; g.timer = rand(1, 2.5); }
+        if (g.mode !== 'pat') {
+          g.relX += dir * 26 * dt;
+          const ahead = Math.floor((g.relX + dir * 12) / COL);
+          if (g.relX < 12 || g.relX > l.w - 12 || ahead < 0 || ahead >= n || !l.vis[ahead]) {
+            g.dir *= -1;
+            g.relX = Math.max(12, Math.min(l.w - 12, g.relX));
+            if (g.mode === 'toSnow') g.mode = 'walk';
+          }
+        }
+        if (g.timer <= 0 && g.mode === 'toSnow') { g.mode = 'walk'; g.timer = rand(3, 6); }
+        if (g.timer <= 0 && g.mode === 'walk') {
+          const r = Math.random();
+          let tgt = null;
+          if (settings.snowman && sm && sm.mass < 1 && r < 0.4) { g.mode = 'toSnow'; g.timer = 14; }
+          else if (r < 0.6 && (tgt = pickTarget(g))) startToss(g, { g: tgt });
+          else if (r < 0.72) { g.mode = 'sleep'; g.timer = rand(8, 16); }
+          else {
+            const c = Math.floor(g.relX / COL);
+            const front = Math.max(0, Math.min(n - 1, c + g.dir * 3));
+            if (l.cols[front] > 3) { g.mode = 'dig'; g.timer = rand(2, 3.5); g.digT = 0; }
+            else { g.mode = 'idle'; g.timer = rand(1, 2.5); }
+          }
         }
       } else {
         if (g.mode === 'dig') {
@@ -419,13 +616,115 @@
               chunks.push({ x: l.x + g.relX + g.dir * 14, y: l.y - 22, vx: g.dir * rand(70, 140), vy: rand(-260, -180), r: 3.5, ball: true });
             }
           }
+        } else if (g.mode === 'pat') {
+          // pack snow from around its feet onto the snowman
+          g.digT += dt;
+          if (g.digT > 0.5) {
+            g.digT = 0;
+            const c = Math.floor(g.relX / COL);
+            let took = 0;
+            for (let k = -2; k <= 2; k++) {
+              const i = c + k;
+              if (i >= 0 && i < n) { const t = Math.min(l.cols[i], 1.5); l.cols[i] -= t; took += t; }
+            }
+            if (sm) sm.mass = Math.min(1, sm.mass + 0.015 + took * 0.004);
+          }
+          if (!sm || sm.mass >= 1) g.timer = Math.min(g.timer, 0);
+        } else if (g.mode === 'toss') {
+          const at = g.at;
+          if (at.g && (at.g.mode === 'fall' || !gnomes.includes(at.g))) g.timer = Math.min(g.timer, 0);
+          else if (!g.thrown && g.timer < 0.4) {
+            g.thrown = true;
+            throwBall(l.x + g.relX + g.dir * 10, l.y - l.cols[Math.max(0, Math.min(n - 1, Math.floor(g.relX / COL)))] - 38, at, g);
+          }
+        } else if (g.mode === 'sleep') {
+          if (Math.random() < dt * 0.6) g.zz = (g.zz || 0) + 1;
         }
-        if (g.timer <= 0) { g.mode = 'walk'; g.timer = rand(4, 9); if (Math.random() < 0.4) g.dir *= -1; }
+        if (g.timer <= 0) {
+          if (g.mode === 'hit' && g.revenge) {
+            const from = g.revenge; g.revenge = null;
+            if (from === 'mouse') { if (cursor) startToss(g, { x: cursor.x, y: cursor.y }); else g.mode = 'walk'; }
+            else if (gnomes.includes(from) && from.mode !== 'fall') startToss(g, { g: from });
+            else g.mode = 'walk';
+          } else { g.mode = 'walk'; g.timer = rand(4, 9); if (Math.random() < 0.4) g.dir *= -1; }
+          if (g.mode === 'walk') g.timer = rand(4, 9);
+        }
       }
       g.x = l.x + g.relX;
       const c = Math.max(0, Math.min(n - 1, Math.floor(g.relX / COL)));
       g.y = l.y - l.cols[c];
     }
+  }
+
+  // ---------- mouse ----------
+  // What is under the mouse: a gnome to pet or a snowdrift on a window to scoop a snowball from.
+  // Only these spots catch clicks; everywhere else clicks go straight through to the desktop.
+  function hotAt(x, y) {
+    if (!settings.mouse) return null;
+    for (const g of gnomes) {
+      if (g.mode === 'fall') continue;
+      if (Math.abs(x - g.x) < 14 && y > g.y - 46 && y < g.y + 1) return { g };
+    }
+    if (!settings.windows) return null;
+    for (const l of ledges.values()) {
+      if (l.kind !== 'win' || x < l.x || x >= l.x + l.w) continue;
+      const c = Math.floor((x - l.x) / COL);
+      if (!l.vis[c] || l.cols[c] < 4) continue;
+      if (y >= l.y - l.cols[c] - 2 && y <= l.y - 1) return { l, c };
+    }
+    return null;
+  }
+
+  function setHot(v) {
+    if (v === hot) return;
+    hot = v;
+    document.body.style.cursor = v ? 'pointer' : '';
+    window.snow.setHot(v);
+  }
+
+  function checkHot() {
+    const ok = cursor && running && !(covered && settings.hideFullscreen);
+    setHot(!!(ok && hotAt(cursor.x, cursor.y)));
+  }
+
+  function onClick(x, y) {
+    const h = hotAt(x, y);
+    if (!h) return;
+    if (h.g) { petGnome(h.g); return; }
+    const l = h.l;
+    // scoop a snowball out of the drift ...
+    for (let k = -3; k <= 3; k++) {
+      const i = h.c + k;
+      if (i >= 0 && i < l.cols.length) l.cols[i] = Math.max(0, l.cols[i] - (5 - Math.abs(k)));
+    }
+    sound.play('crunch');
+    // ... and throw it at the nearest gnome (it may throw one back at the mouse!), or just far away
+    let tgt = null, bd = 700;
+    for (const g of gnomes) {
+      if (g.mode === 'fall') continue;
+      const d = Math.abs(g.x - x) + Math.abs(g.y - y);
+      if (d > 40 && d < bd) { tgt = g; bd = d; }
+    }
+    const at = tgt ? { g: tgt } : { x: x + (Math.random() < 0.5 ? -1 : 1) * rand(160, 320), y: y - rand(60, 140) };
+    throwBall(x, l.y - l.cols[h.c] - 4, at, 'mouse');
+  }
+
+  function updateHearts(dt) {
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i];
+      h.age += dt;
+      if (h.age > h.life) { hearts.splice(i, 1); continue; }
+      if (h.age > 0) { h.y += h.vy * dt; h.x += Math.sin(h.age * 6 + i) * 10 * dt; }
+    }
+  }
+
+  function drawHearts() {
+    for (const h of hearts) {
+      if (h.age <= 0) continue;
+      ctx.globalAlpha = Math.max(0, 1 - h.age / h.life);
+      ctx.drawImage(heartSprite, Math.round(h.x - 7), Math.round(h.y - 6));
+    }
+    ctx.globalAlpha = 1;
   }
 
   // ---------- drawing ----------
@@ -594,10 +893,26 @@
     for (const g of gnomes) {
       const set = gnomeSprites[g.v];
       let img = set.walkA;
-      if (g.mode === 'walk') img = Math.floor(g.anim / 0.2) % 2 ? set.walkB : set.walkA;
+      let hop = 0;
+      if (g.mode === 'walk' || g.mode === 'toSnow') img = Math.floor(g.anim / 0.2) % 2 ? set.walkB : set.walkA;
       else if (g.mode === 'dig') img = g.digT < 0.3 ? set.dig : set.walkA;
       else if (g.mode === 'fall') img = set.walkB;
-      const x = Math.round(g.x), y = Math.round(g.y);
+      else if (g.mode === 'pat') img = g.digT < 0.25 ? set.pat : set.walkA;
+      else if (g.mode === 'toss') img = g.thrown ? set.walkA : set.toss;
+      else if (g.mode === 'sleep') img = set.sleep;
+      else if (g.mode === 'happy') { img = set.happy; hop = Math.abs(Math.sin(g.anim * 9)) * 7; }
+      else if (g.mode === 'hit') { img = set.walkB; hop = Math.max(0, Math.sin(g.timer * 8)) * 5; }
+      const x = Math.round(g.x), y = Math.round(g.y - hop);
+      if (g.mode === 'sleep') {
+        ctx.fillStyle = '#EAF2FF';
+        ctx.font = '700 11px Nunito, system-ui, sans-serif';
+        for (let k = 0; k < 3; k++) {
+          const t = (time * 0.5 + k / 3) % 1;
+          ctx.globalAlpha = Math.sin(t * Math.PI);
+          ctx.fillText('z', x + 8 + t * 10, y - 34 - t * 22);
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.save();
       ctx.translate(x, y);
       if (g.dir < 0) ctx.scale(-1, 1);
@@ -622,17 +937,31 @@
       for (const l of ledges.values()) settle(l);
       updateDrifts(dt);
       updateGnomes(dt);
+      updateHearts(dt);
       for (const l of ledges.values()) drawLedge(l);
+      for (const l of ledges.values()) if (l.snowman) drawSnowman(l);
       drawChunks();
       drawDrifts();
       drawGnomes();
+      drawHearts();
       drawFlakes();
+      if (cursor) checkHot();
     }
     // The garland stays even over full-screen apps.
     if (settings.garland) drawGarland();
+    const fireworks = ny.update(dt, W, H);
+    if (!snowHidden && settings.countdown && display.primary) {
+      const pill = ny.countdownPill(settings.lang);
+      if (pill) {
+        const top = Math.max(0, display.workArea.y - window.screenY) + (settings.garland ? 54 : 12);
+        ctx.drawImage(pill, W - pill.width - 18, top);
+      }
+      ny.drawFinal(W, H);
+    }
+    if (fireworks) ny.drawFireworks(W, H, settings.lang);
     // A timer instead of requestAnimationFrame: the renderer and GPU wake up only
     // when a frame is drawn, not on every refresh of a 60-120 Hz screen.
-    const interval = 1000 / (snowHidden ? FPS_GARLAND : FPS);
+    const interval = 1000 / (snowHidden && !fireworks ? FPS_GARLAND : FPS);
     const spent = performance.now() - now;
     loopTimer = setTimeout(frame, Math.max(4, interval - spent));
   }
@@ -648,6 +977,7 @@
     running = false;
     if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
     ctx.clearRect(0, 0, W, H);
+    setHot(false);
   }
 
   function applySettings(s) {
@@ -657,6 +987,7 @@
       for (const l of ledges.values()) if (l.kind === 'ground') { l.max = s.pile ? (l.id === 'ground-dock' ? DOCK_MAX : GROUND_MAX) : 0; if (!s.pile) l.cols.fill(0); }
     }
     if (prev && prev.shape !== s.shape) flakes = [];
+    if (!s.snowman) for (const l of ledges.values()) l.snowman = null;
     syncFlakeCount();
     syncGnomes();
     updateRunning();
@@ -664,8 +995,11 @@
 
   function updateRunning() {
     if (!settings) return;
-    const run = settings.active && (settings.garland || !(covered && settings.hideFullscreen));
+    const hidden = covered && settings.hideFullscreen;
+    // A full-screen game (or battery saving) pauses everything, even the garland.
+    const run = settings.active && !settings.game && (settings.garland || !hidden || (ny && ny.busy()));
     if (run) start(); else stop();
+    sound.setOptions({ effects: settings.sounds && run, musicBox: settings.musicBox && run && !hidden && display && display.primary });
   }
 
   // ---------- wiring ----------
@@ -679,6 +1013,8 @@
     gnomeSprites = window.makeGnomeSprites(3);
     flakeSprites = makeFlakeSprites();
     bulbSprites = makeBulbSprites();
+    heartSprite = makeHeartSprite();
+    ny = window.makeNewYear(ctx, sound);
     settings = data.settings;
     buildGround();
     applySettings(data.settings);
@@ -688,6 +1024,14 @@
   window.snow.on('settings', (s) => { if (display) applySettings(s); });
   window.snow.on('windows', (list) => applyWindows(list));
   window.snow.on('shake', () => shake());
+  window.snow.on('fireworks', () => { if (!ny || !settings) return; ny.launch(20, false); updateRunning(); });
+  window.snow.on('cursor', (p) => {
+    if (!p || !display) { cursor = null; setHot(false); return; }
+    cursor = { x: p.x - window.screenX, y: p.y - window.screenY };
+    if (running) checkHot();
+  });
+  window.addEventListener('mousedown', (e) => { if (e.button === 0) onClick(e.clientX, e.clientY); });
+  if (window.snow.test) window.__snow = { ledges, gnomes, growSnowman, onClick, petGnome, startToss, hotAt, get cursor() { return cursor; } };
   window.snow.on('dock', (d) => {
     dock = d;
     if (!display) return;

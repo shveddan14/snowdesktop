@@ -31,6 +31,27 @@
     $('#windV').textContent = s.wind === 0 ? t.calm : (s.wind < 0 ? t.left + ' ' + (-s.wind) : t.right + ' ' + s.wind);
     $$('#shapes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shape === s.shape)));
     $$('.toggle').forEach((b) => b.setAttribute('aria-checked', String(!!s[b.dataset.key])));
+    renderUpdate();
+  }
+
+  // ---------- updates ----------
+  let upd = { status: 'idle' };
+  function renderUpdate() {
+    if (!s) return;
+    const t = window.I18N[s.lang];
+    const btn = $('#updBtn');
+    $('#verText').textContent = t.version.replace('{v}', s.version || '');
+    let text = '', label = t.updCheck, go = false, busy = false;
+    if (upd.status === 'checking') { text = t.updChecking; busy = true; }
+    else if (upd.status === 'latest') text = t.updLatest;
+    else if (upd.status === 'error') text = t.updError;
+    else if (upd.status === 'available') { text = t.updAvailable.replace('{v}', upd.update.version); label = t.updInstall.replace('{v}', upd.update.version); go = true; }
+    else if (upd.status === 'downloading') { text = t.updDownloading.replace('%', (upd.progress || 0) + '%'); busy = true; label = '…'; }
+    else if (upd.status === 'installing') { text = t.updInstalling; busy = true; label = '…'; }
+    $('#updText').textContent = text;
+    btn.textContent = label;
+    btn.disabled = busy;
+    btn.classList.toggle('go', go);
   }
 
   function wire() {
@@ -42,6 +63,12 @@
     $$('#shapes button').forEach((b) => b.addEventListener('click', () => set({ shape: b.dataset.shape })));
     $$('.toggle').forEach((b) => b.addEventListener('click', () => set({ [b.dataset.key]: !s[b.dataset.key] })));
     $('#reset').addEventListener('click', () => window.snow.resetSettings());
+    $('#fireworks').addEventListener('click', () => window.snow.fireworks());
+    $('#updBtn').addEventListener('click', () => {
+      if (upd.status === 'available') window.snow.installUpdate(); else window.snow.checkUpdate();
+    });
+    window.snow.on('update', (u) => { upd = u; renderUpdate(); });
+    window.snow.getUpdate().then((u) => { upd = u; renderUpdate(); });
     $('#done').addEventListener('click', () => window.snow.closeSettings());
   }
 
