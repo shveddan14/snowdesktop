@@ -23,9 +23,14 @@ function run(argv) {
   function now() { return Date.now(); }
 
   // ----- windows -----
-  var winTick = 0, lastList = '', winStill = 0;
+  var winTick = 0, lastList = '', winStill = 0, appCount = -1, dockKick = false;
   function pollWindows() {
     winTick++;
+    // An app opening or quitting changes the Dock's width: look at the Dock right away.
+    try {
+      var n = $.NSWorkspace.sharedWorkspace.runningApplications.count;
+      if (n !== appCount) { if (appCount >= 0) dockKick = true; appCount = n; }
+    } catch (e) {}
     var list = [];
     try {
       var info = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(OPTIONS, 0))) || [];
@@ -102,15 +107,15 @@ function run(argv) {
   // Follow the Dock closely only while the pointer is near it (icons magnify) or it just moved:
   // every read wakes the Dock process.
   function dockDelay() {
-    if (dockErr) return 5000;
-    if (dockStill < 10) return 80;
+    if (dockErr) return 3000;
+    if (dockStill < 15) return 80;
     try {
       var loc = $.NSEvent.mouseLocation;
       var h0 = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
       var mx = loc.x, my = h0 - loc.y, r = dockRect;
       if (r && mx > r[0] - 200 && mx < r[0] + r[2] + 200 && my > r[1] - 160) return 80;
     } catch (e) { return 80; }
-    return 1200;
+    return 350;
   }
 
   // Windows move while a mouse button is held (dragging) or right after a change.
@@ -131,6 +136,7 @@ function run(argv) {
     var t = now();
     if (t >= nextWin) { pollWindows(); nextWin = now() + winDelay(); }
     t = now();
+    if (dockKick) { dockKick = false; dockStill = 0; nextDock = t; }
     if (t >= nextDock) { pollDock(); nextDock = now() + dockDelay(); }
     var wait = Math.max(20, Math.min(nextWin, nextDock) - now());
     delay(wait / 1000);

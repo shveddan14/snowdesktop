@@ -12,7 +12,8 @@
       system: 'Система', autostart: 'Запускати разом із системою', hideFullscreen: 'Ховати у повноекранних програмах',
       preview: 'Попередній перегляд', reset: 'Скинути', done: 'Готово',
       trayOn: 'Сніг падає', shake: 'Струсити сніг з вікон', pause: 'Пауза на 1 годину', resume: 'Продовжити снігопад',
-      settings: 'Налаштування…', quit: 'Вийти'
+      settings: 'Налаштування…', quit: 'Вийти',
+      dockAccess: 'Дозволити сніг на Dock…'
     },
     en: {
       appName: 'Desktop Snow',
@@ -26,7 +27,8 @@
       system: 'System', autostart: 'Start with the system', hideFullscreen: 'Hide in full-screen apps',
       preview: 'Preview', reset: 'Reset', done: 'Done',
       trayOn: 'Snow is falling', shake: 'Shake snow off windows', pause: 'Pause for 1 hour', resume: 'Resume snowfall',
-      settings: 'Settings…', quit: 'Quit'
+      settings: 'Settings…', quit: 'Quit',
+      dockAccess: 'Allow snow on the Dock…'
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

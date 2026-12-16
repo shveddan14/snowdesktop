@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, screen, ipcMain, nativeImage, systemPreferences, powerMonitor } = require('electron');
+const { app, BrowserWindow, Tray, Menu, screen, ipcMain, nativeImage, systemPreferences, powerMonitor, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const T = require('./i18n');
@@ -42,6 +42,7 @@ let runningApps = [];
 let lastDockKey = '';
 let dockRect = null;      // real Dock bar [x, y, w, h], read via Accessibility
 let askedAccess = false;
+let dockDenied = false;   // the Dock can't be read (no Accessibility access for this copy of the app)
 let locked = false;       // screen locked / Mac asleep: nothing is visible, so do nothing
 const overlays = new Map(); // display.id -> BrowserWindow
 
@@ -178,9 +179,21 @@ function pushDock() {
   for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('dock', d);
 }
 
+function setDockDenied(v) {
+  if (dockDenied === v) return;
+  dockDenied = v;
+  buildTrayMenu();
+}
+
+function openAccessibilitySettings() {
+  try { systemPreferences.isTrustedAccessibilityClient(true); } catch (e) { /* not supported */ }
+  shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility');
+}
+
 function onDockUpdate({ rect, error }) {
-  if (rect) { dockRect = rect; pushDock(); return; }
+  if (rect) { dockRect = rect; setDockDenied(false); pushDock(); return; }
   if (dockRect) { dockRect = null; pushDock(); }
+  setDockDenied(true);
   // Reading the Dock needs Accessibility access: ask macOS once, then fall back to the estimate.
   if (!askedAccess && isMac && !settings.askedAccessibility) {
     askedAccess = true;
@@ -264,6 +277,7 @@ function buildTrayMenu() {
     { label: t.shake, click: () => broadcast('shake') },
     paused ? { label: t.resume, click: () => pause(0) } : { label: t.pause, click: () => pause(60 * 60 * 1000) },
     { label: t.settings, click: openSettings },
+    ...(isMac && dockDenied ? [{ type: 'separator' }, { label: t.dockAccess, click: openAccessibilitySettings }] : []),
     { type: 'separator' },
     { label: t.quit, click: () => app.quit() }
   ]));
