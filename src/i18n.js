@@ -12,7 +12,15 @@
       system: 'Система', autostart: 'Запускати разом із системою', hideFullscreen: 'Ховати у повноекранних програмах',
       preview: 'Попередній перегляд', reset: 'Скинути', done: 'Готово',
       trayOn: 'Сніг падає', shake: 'Струсити сніг з вікон', pause: 'Пауза на 1 годину', resume: 'Продовжити снігопад',
-      settings: 'Налаштування…', quit: 'Вийти'
+      settings: 'Налаштування…', quit: 'Вийти',
+      dockAccess: 'Дозволити сніг на Dock…',
+      fun: 'Розваги', mouse: 'Сніг тікає від курсора, клік кидає сніжку', snowman: 'Сніговик росте з наметів',
+      countdown: 'Відлік до Нового року', sounds: 'Звуки', musicBox: 'Музична скринька «Щедрик»', fireworks: 'Салют!',
+      gamePause: 'Пауза в іграх на весь екран', batteryPause: 'Пауза, коли працює від батареї',
+      updates: 'Оновлення', autoUpdate: 'Перевіряти оновлення самостійно', version: 'Версія {v}',
+      updCheck: 'Перевірити', updChecking: 'Перевіряю…', updLatest: 'Це остання версія', updError: 'Не вдалося перевірити',
+      updAvailable: 'Є нова версія {v}', updInstall: 'Оновити до {v}', updDownloading: 'Завантажую оновлення… %',
+      updInstalling: 'Встановлюю, програма перезапуститься…', updNotify: 'Доступна версія {v}. Натисніть, щоб оновити.'
     },
     en: {
       appName: 'Desktop Snow',
@@ -26,7 +34,15 @@
       system: 'System', autostart: 'Start with the system', hideFullscreen: 'Hide in full-screen apps',
       preview: 'Preview', reset: 'Reset', done: 'Done',
       trayOn: 'Snow is falling', shake: 'Shake snow off windows', pause: 'Pause for 1 hour', resume: 'Resume snowfall',
-      settings: 'Settings…', quit: 'Quit'
+      settings: 'Settings…', quit: 'Quit',
+      dockAccess: 'Allow snow on the Dock…',
+      fun: 'Fun', mouse: 'Snow dodges the mouse, click to throw a snowball', snowman: 'A snowman grows from the drifts',
+      countdown: 'New Year countdown', sounds: 'Sounds', musicBox: 'Music box "Shchedryk"', fireworks: 'Fireworks!',
+      gamePause: 'Pause in full-screen games', batteryPause: 'Pause on battery power',
+      updates: 'Updates', autoUpdate: 'Check for updates automatically', version: 'Version {v}',
+      updCheck: 'Check now', updChecking: 'Checking…', updLatest: 'You have the latest version', updError: 'Could not check',
+      updAvailable: 'Version {v} is available', updInstall: 'Update to {v}', updDownloading: 'Downloading update… %',
+      updInstalling: 'Installing, the app will restart…', updNotify: 'Version {v} is available. Click to update.'
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

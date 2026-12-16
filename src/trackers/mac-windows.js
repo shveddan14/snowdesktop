@@ -23,10 +23,15 @@ function run(argv) {
   function now() { return Date.now(); }
 
   // ----- windows -----
-  var winTick = 0, lastList = '', winStill = 0;
+  var winTick = 0, lastList = '', winStill = 0, appCount = -1, dockKick = false;
   function pollWindows() {
     winTick++;
-    var list = [];
+    // An app opening or quitting changes the Dock's width: look at the Dock right away.
+    try {
+      var n = $.NSWorkspace.sharedWorkspace.runningApplications.count;
+      if (n !== appCount) { if (appCount >= 0) dockKick = true; appCount = n; }
+    } catch (e) {}
+    var list = [], frontPid = 0;
     try {
       var info = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(OPTIONS, 0))) || [];
       for (var i = 0; i < info.length; i++) {
@@ -36,13 +41,17 @@ function run(argv) {
         if (w.kCGWindowAlpha === 0) continue;
         var b = w.kCGWindowBounds;
         if (!b || b.Width < 80 || b.Height < 40) continue;
+        if (!list.length) frontPid = w.kCGWindowOwnerPID;
         list.push([w.kCGWindowNumber, Math.round(b.X), Math.round(b.Y), Math.round(b.Width), Math.round(b.Height)]);
       }
     } catch (e) {}
     var key = JSON.stringify(list);
+    var game = frontIsGame(frontPid, list[0]);
+    if (game !== lastGame) { lastGame = game; key += 'g'; }
     var changed = key !== lastList;
     if (changed) { winStill = 0; lastList = key; } else winStill++;
     var msg = { w: list, fs: false };
+    if (game) msg.g = true;
     if (winTick % 8 === 1) {
       // Running regular apps (they show in the Dock), used to estimate the Dock width.
       try {
@@ -56,6 +65,36 @@ function run(argv) {
       } catch (e) {}
     }
     if (changed || msg.apps || winTick % 20 === 0) write(msg);
+  }
+
+  // ----- full-screen games -----
+  // A game is in front when the front window fills a whole screen and its app is a game
+  // (App Store category "games", or it lives in a Steam / game launcher folder).
+  var lastGame = false, gameCache = {};
+  function frontIsGame(pid, win) {
+    if (!pid || !win) return false;
+    try {
+      var screens = $.NSScreen.screens, full = false;
+      for (var s = 0; s < screens.count; s++) {
+        var f = screens.objectAtIndex(s).frame;
+        if (Math.abs(win[3] - f.size.width) <= 2 && Math.abs(win[4] - f.size.height) <= 2) full = true;
+      }
+      if (!full) return false;
+      if (pid in gameCache) return gameCache[pid];
+      var app = $.NSRunningApplication.runningApplicationWithProcessIdentifier(pid);
+      var isGame = false;
+      if (app && !app.isNil()) {
+        var url = app.bundleURL, p = url && !url.isNil() ? url.path.js : '';
+        if (/steamapps|\/Steam\/|Epic Games|GOG Galaxy|Battle\.net|Riot Games|CrossOver|Minecraft/i.test(p)) isGame = true;
+        var bundle = p ? $.NSBundle.bundleWithPath(p) : null;
+        if (!isGame && bundle && !bundle.isNil()) {
+          var cat = bundle.objectForInfoDictionaryKey('LSApplicationCategoryType');
+          if (cat && !cat.isNil() && /games/i.test(cat.js)) isGame = true;
+        }
+      }
+      gameCache[pid] = isGame;
+      return isGame;
+    } catch (e) { return false; }
   }
 
   // ----- Dock -----
@@ -102,15 +141,15 @@ function run(argv) {
   // Follow the Dock closely only while the pointer is near it (icons magnify) or it just moved:
   // every read wakes the Dock process.
   function dockDelay() {
-    if (dockErr) return 5000;
-    if (dockStill < 10) return 80;
+    if (dockErr) return 3000;
+    if (dockStill < 15) return 80;
     try {
       var loc = $.NSEvent.mouseLocation;
       var h0 = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
       var mx = loc.x, my = h0 - loc.y, r = dockRect;
       if (r && mx > r[0] - 200 && mx < r[0] + r[2] + 200 && my > r[1] - 160) return 80;
     } catch (e) { return 80; }
-    return 1200;
+    return 350;
   }
 
   // Windows move while a mouse button is held (dragging) or right after a change.
@@ -131,6 +170,7 @@ function run(argv) {
     var t = now();
     if (t >= nextWin) { pollWindows(); nextWin = now() + winDelay(); }
     t = now();
+    if (dockKick) { dockKick = false; dockStill = 0; nextDock = t; }
     if (t >= nextDock) { pollDock(); nextDock = now() + dockDelay(); }
     var wait = Math.max(20, Math.min(nextWin, nextDock) - now());
     delay(wait / 1000);

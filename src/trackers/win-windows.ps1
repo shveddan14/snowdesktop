@@ -1,5 +1,6 @@
 # Streams the visible top-level windows (front to back) as JSON lines:
-# {"w":[[id,x,y,width,height],...],"fs":true|false}
+# {"w":[[id,x,y,width,height],...],"fs":true|false,"g":true|false}
+# "g": a full-screen game (or a presentation) is in front.
 # Coordinates are physical pixels; the app converts them to DIPs.
 param([int]$ParentPid = 0)
 $ErrorActionPreference = 'Stop'
@@ -24,6 +25,10 @@ public static class SnowWin {
   [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
   [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO mi);
   [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+  [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
+  [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int s);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
 
@@ -59,6 +64,29 @@ public static class SnowWin {
     return r.L <= mi.rcMonitor.L && r.T <= mi.rcMonitor.T && r.R >= mi.rcMonitor.R && r.B >= mi.rcMonitor.B;
   }
 
+  static uint gamePid = 0; static bool gameIs = false;
+  // Games: Direct3D exclusive full screen / presentation mode, or a full-screen window
+  // of an app installed by a game launcher (Steam, Epic, GOG, Xbox, Riot, Battle.net, EA, Ubisoft).
+  static bool GameInFront(bool fs) {
+    int st;
+    if (SHQueryUserNotificationState(out st) == 0 && (st == 3 || st == 4)) return true;
+    if (!fs) return false;
+    uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+    if (pid == gamePid) return gameIs;
+    gamePid = pid; gameIs = false;
+    IntPtr h = OpenProcess(0x1000, false, pid);
+    if (h != IntPtr.Zero) {
+      var sb = new StringBuilder(1024); int n = 1024;
+      if (QueryFullProcessImageName(h, 0, sb, ref n)) {
+        string p = sb.ToString().ToLowerInvariant();
+        foreach (var k in new[] { "steamapps", "epic games", "gog galaxy", "gog games", "xboxgames", "windowsapps\\microsoft.minecraft", "riot games", "battle.net", "ea games", "ubisoft", "\\games\\" })
+          if (p.Contains(k)) { gameIs = true; break; }
+      }
+      CloseHandle(h);
+    }
+    return gameIs;
+  }
+
   public static string Snapshot(uint parentPid) {
     var sb = new StringBuilder("{\"w\":[");
     bool first = true;
@@ -82,7 +110,10 @@ public static class SnowWin {
         .Append(',').Append(r.R - r.L).Append(',').Append(r.B - r.T).Append(']');
       return true;
     }, IntPtr.Zero);
-    sb.Append("],\"fs\":").Append(ForegroundIsFullscreen() ? "true" : "false").Append('}');
+    bool fs = ForegroundIsFullscreen();
+    sb.Append("],\"fs\":").Append(fs ? "true" : "false");
+    if (GameInFront(fs)) sb.Append(",\"g\":true");
+    sb.Append('}');
     return sb.ToString();
   }
 }
