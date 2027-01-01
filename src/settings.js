@@ -30,7 +30,58 @@
     $('#speedV').textContent = s.speed;
     $('#windV').textContent = s.wind === 0 ? t.calm : (s.wind < 0 ? t.left + ' ' + (-s.wind) : t.right + ' ' + s.wind);
     $$('#shapes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shape === s.shape)));
-    $$('.toggle').forEach((b) => b.setAttribute('aria-checked', String(!!s[b.dataset.key])));
+    $$('.toggle[data-key]').forEach((b) => b.setAttribute('aria-checked', String(!!s[b.dataset.key])));
+    renderScreens(t);
+    renderUpdate();
+  }
+
+  // ---------- screens ----------
+  let screensShown = '';
+  function renderScreens(t) {
+    const list = (s.screens || []).map((x) => Object.assign({}, x, { on: !s.screensOff.includes(x.key) }));
+    $('#screensCard').hidden = !window.Screens.showScreenChoice(list);
+    $('#screensNone').hidden = list.some((x) => x.on);
+    const box = $('#screens');
+    // Rebuild the rows only when the monitors change, so a click keeps keyboard focus.
+    const shown = JSON.stringify([s.lang, list.map((x) => [x.key, x.label, x.width, x.height, x.primary])]);
+    if (shown !== screensShown) {
+      screensShown = shown;
+      box.replaceChildren(...list.map((x) => {
+        const b = document.createElement('button');
+        b.className = 'toggle'; b.dataset.screen = x.key; b.setAttribute('role', 'switch');
+        const text = document.createElement('span'), name = document.createElement('span'), info = document.createElement('span');
+        text.className = 'screen-text'; name.className = 'screen-name'; info.className = 'muted';
+        name.textContent = window.Screens.screenName(x, t);
+        info.textContent = x.width + ' × ' + x.height + (x.primary && list.length > 1 ? ' · ' + t.screenMain : '');
+        text.append(name, info);
+        const sw = document.createElement('span');
+        sw.className = 'sw'; sw.append(document.createElement('span'));
+        b.append(text, sw);
+        b.addEventListener('click', () => set({ screensOff: window.Screens.toggleScreen(s.screensOff, x.key, s.screensOff.includes(x.key)) }));
+        return b;
+      }));
+    }
+    for (const b of box.children) b.setAttribute('aria-checked', String(!s.screensOff.includes(b.dataset.screen)));
+  }
+
+  // ---------- updates ----------
+  let upd = { status: 'idle' };
+  function renderUpdate() {
+    if (!s) return;
+    const t = window.I18N[s.lang];
+    const btn = $('#updBtn');
+    $('#verText').textContent = t.version.replace('{v}', s.version || '');
+    let text = '', label = t.updCheck, go = false, busy = false;
+    if (upd.status === 'checking') { text = t.updChecking; busy = true; }
+    else if (upd.status === 'latest') text = t.updLatest;
+    else if (upd.status === 'error') text = t.updError;
+    else if (upd.status === 'available') { text = t.updAvailable.replace('{v}', upd.update.version); label = t.updInstall.replace('{v}', upd.update.version); go = true; }
+    else if (upd.status === 'downloading') { text = t.updDownloading.replace('%', (upd.progress || 0) + '%'); busy = true; label = '…'; }
+    else if (upd.status === 'installing') { text = t.updInstalling; busy = true; label = '…'; }
+    $('#updText').textContent = text;
+    btn.textContent = label;
+    btn.disabled = busy;
+    btn.classList.toggle('go', go);
   }
 
   function wire() {
@@ -40,8 +91,14 @@
       $('#' + k).addEventListener('input', (e) => set({ [k]: Number(e.target.value) }));
     }
     $$('#shapes button').forEach((b) => b.addEventListener('click', () => set({ shape: b.dataset.shape })));
-    $$('.toggle').forEach((b) => b.addEventListener('click', () => set({ [b.dataset.key]: !s[b.dataset.key] })));
+    $$('.toggle[data-key]').forEach((b) => b.addEventListener('click', () => set({ [b.dataset.key]: !s[b.dataset.key] })));
     $('#reset').addEventListener('click', () => window.snow.resetSettings());
+    $('#fireworks').addEventListener('click', () => window.snow.fireworks());
+    $('#updBtn').addEventListener('click', () => {
+      if (upd.status === 'available') window.snow.installUpdate(); else window.snow.checkUpdate();
+    });
+    window.snow.on('update', (u) => { upd = u; renderUpdate(); });
+    window.snow.getUpdate().then((u) => { upd = u; renderUpdate(); });
     $('#done').addEventListener('click', () => window.snow.closeSettings());
   }
 

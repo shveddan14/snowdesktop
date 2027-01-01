@@ -32,16 +32,23 @@
       </button>
 
       <div class="grid">
-        <div class="card">
-          <h2 data-t="snow"></h2>
-          <label class="row"><span data-t="amount"></span><output id="amountV"></output></label>
-          <input type="range" id="amount" min="10" max="150">
-          <label class="row"><span data-t="size"></span><output id="sizeV"></output></label>
-          <input type="range" id="size" min="1" max="5">
-          <label class="row"><span data-t="speed"></span><output id="speedV"></output></label>
-          <input type="range" id="speed" min="1" max="5">
-          <label class="row"><span data-t="wind"></span><output id="windV"></output></label>
-          <input type="range" id="wind" min="-5" max="5">
+        <div class="col">
+          <div class="card">
+            <h2 data-t="snow"></h2>
+            <label class="row"><span data-t="amount"></span><output id="amountV"></output></label>
+            <input type="range" id="amount" min="10" max="150">
+            <label class="row"><span data-t="size"></span><output id="sizeV"></output></label>
+            <input type="range" id="size" min="1" max="5">
+            <label class="row"><span data-t="speed"></span><output id="speedV"></output></label>
+            <input type="range" id="speed" min="1" max="5">
+            <label class="row"><span data-t="wind"></span><output id="windV"></output></label>
+            <input type="range" id="wind" min="-5" max="5">
+          </div>
+          <div class="card" id="screensCard" hidden>
+            <h2 data-t="screens"></h2>
+            <div class="screens" id="screens"></div>
+            <span class="muted" id="screensNone" data-t="screensNone" hidden></span>
+          </div>
         </div>
         <div class="col">
           <div class="card">
@@ -61,6 +68,27 @@
             <h2 data-t="system"></h2>
             <button class="toggle" role="switch" data-key="autostart"><span data-t="autostart"></span><span class="sw"><span></span></span></button>
             <button class="toggle" role="switch" data-key="hideFullscreen"><span data-t="hideFullscreen"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="gamePause"><span data-t="gamePause"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="batteryPause"><span data-t="batteryPause"></span><span class="sw"><span></span></span></button>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card">
+            <h2 data-t="fun"></h2>
+            <button class="toggle" role="switch" data-key="mouse"><span data-t="mouse"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="snowman"><span data-t="snowman"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="countdown"><span data-t="countdown"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="sounds"><span data-t="sounds"></span><span class="sw"><span></span></span></button>
+            <button class="toggle" role="switch" data-key="musicBox"><span data-t="musicBox"></span><span class="sw"><span></span></span></button>
+            <button id="fireworks" class="chip" data-t="fireworks"></button>
+          </div>
+          <div class="card">
+            <h2 data-t="updates"></h2>
+            <button class="toggle" role="switch" data-key="autoUpdate"><span data-t="autoUpdate"></span><span class="sw"><span></span></span></button>
+            <div class="upd">
+              <div class="upd-text"><span id="verText"></span><span id="updText" class="muted"></span></div>
+              <button id="updBtn" class="chip"></button>
+            </div>
           </div>
         </div>
       </div>
@@ -78,6 +106,7 @@
 </div>
 <script src="i18n.js"></script>
 <script src="sprites.js"></script>
+<script src="screens.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

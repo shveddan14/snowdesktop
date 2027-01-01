@@ -24,7 +24,7 @@ function startTracker(onUpdate, onDock) {
     }
     try {
       const data = JSON.parse(line);
-      if (data.w) onUpdate({ windows: data.w, fullscreen: !!data.fs, apps: data.apps || null });
+      if (data.w) onUpdate({ windows: data.w, fullscreen: !!data.fs, apps: data.apps || null, game: !!data.g });
       else if (onDock && Array.isArray(data.r) && data.r.length === 4) onDock({ rect: data.r });
       else if (onDock && data.e) onDock({ error: String(data.e) });
     } catch (e) { /* ignore partial lines */ }
