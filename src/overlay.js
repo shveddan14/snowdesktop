@@ -503,7 +503,7 @@
   // ---------- gnomes ----------
   function gnomeCount() {
     if (!settings.gnomes) return 0;
-    return display && display.primary ? 3 : 1;
+    return display && display.main ? 3 : 1;
   }
 
   function newGnome(i) {
@@ -950,7 +950,7 @@
     // The garland stays even over full-screen apps.
     if (settings.garland) drawGarland();
     const fireworks = ny.update(dt, W, H);
-    if (!snowHidden && settings.countdown && display.primary) {
+    if (!snowHidden && settings.countdown && display.main) {
       const pill = ny.countdownPill(settings.lang);
       if (pill) {
         const top = Math.max(0, display.workArea.y - window.screenY) + (settings.garland ? 54 : 12);
@@ -999,7 +999,7 @@
     // A full-screen game (or battery saving) pauses everything, even the garland.
     const run = settings.active && !settings.game && (settings.garland || !hidden || (ny && ny.busy()));
     if (run) start(); else stop();
-    sound.setOptions({ effects: settings.sounds && run, musicBox: settings.musicBox && run && !hidden && display && display.primary });
+    sound.setOptions({ effects: settings.sounds && run, musicBox: settings.musicBox && run && !hidden && display && display.main });
   }
 
   // ---------- wiring ----------
@@ -1020,7 +1020,7 @@
     applySettings(data.settings);
     if (pendingWindows) { applyWindows(pendingWindows); pendingWindows = null; }
   });
-  window.snow.on('display', (d) => { display = d; resize(); buildGround(); syncGnomes(); });
+  window.snow.on('display', (d) => { display = d; resize(); buildGround(); syncGnomes(); updateRunning(); });
   window.snow.on('settings', (s) => { if (display) applySettings(s); });
   window.snow.on('windows', (list) => applyWindows(list));
   window.snow.on('shake', () => shake());
